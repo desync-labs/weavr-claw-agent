@@ -332,9 +332,24 @@ const describeDrift = (drift) => (Array.isArray(drift) ? drift : [])
  * @param {{ ctx: object, intervalMs?: number }} opts
  * @returns {{ start: () => void, stop: () => Promise<void>, tick: () => Promise<{ at: number, ok: boolean, applyState: string, blockers: object[], alerts: object[], error?: string }>, state: () => object }}
  */
+/** A full tick at least this often, whatever the api row says. */
+export const FULL_TICK_EVERY_SECS = 600;
+/** Lookup tables re-read at most this often (a decoder miss re-reads them at once, verbs.js). */
+export const LOOKUP_TABLES_EVERY_SECS = 600;
+
 export function createLoop(opts) {
-  const { ctx, intervalMs = ctx?.config?.tickMs ?? 30000 } = opts ?? {};
+  const {
+    ctx,
+    intervalMs = ctx?.config?.tickMs ?? 30000,
+    fullEverySecs = FULL_TICK_EVERY_SECS,
+    lookupTablesEverySecs = LOOKUP_TABLES_EVERY_SECS,
+  } = opts ?? {};
   if (!ctx) throw new Error('createLoop: ctx is required');
+  const tickSecs = Math.max(1, Math.floor(intervalMs / 1000));
+  // The last full tick whose snapshot was read: its time and its api row.
+  let lastFull = null;
+  // Startup (index.js) loads the tables before the loop exists.
+  let lastLookupTablesAt = Math.floor(ctx.now() / 1000);
   const meta = { session: 'cron', caller: 'loop', tokenKind: 'agent' };
   const sleep = ctx.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const log = (level, event, fields) => ctx.log?.(level, event, fields);
@@ -399,6 +414,33 @@ export function createLoop(opts) {
     const result = { at: nowSecs, ok: true, applyState: ctx.state.apply.state, blockers: [], alerts: [] };
     const deps = depsOf(ctx);
 
+    // A light tick reads the book's api row and decides nothing: the chain
+    // is read only when fullTickReason says it matters.
+    let row = null;
+    let rowRead = true;
+    try {
+      row = await ctx.client.portfolio(ctx.config.mint);
+    } catch {
+      rowRead = false;
+    }
+    const reason = fullTickReason({
+      row,
+      rowRead,
+      lastFull,
+      apply: ctx.state.apply,
+      fullTickDue: Boolean(ctx.state.fullTickDue),
+      now: nowSecs,
+      policy: ctx.policy,
+      tickSecs,
+      fullEverySecs,
+    });
+    if (reason === null) {
+      if (ctx.state.lastSnapshot) ctx.state.lastSnapshot = { ...ctx.state.lastSnapshot, portfolioRow: row };
+      ctx.state.lastTick = { at: nowSecs, ok: true, error: null };
+      return { ...result, light: true };
+    }
+    log('debug', 'tick-full', { reason });
+
     let snapshot;
     try {
       snapshot = await deps.readSnapshot(ctx);
@@ -410,11 +452,15 @@ export function createLoop(opts) {
       return { ...result, ok: false, error: message };
     }
     ctx.state.lastSnapshot = snapshot;
+    lastFull = { at: nowSecs, row: snapshot?.portfolioRow ?? null };
+    ctx.state.fullTickDue = false;
 
     // The NAV table's contents, so the decoder can resolve a v0 apply page.
-    if (typeof ctx.chain?.refreshLookupTables === 'function') {
+    // At most every lookupTablesEverySecs: a decoder miss re-reads at once.
+    if (typeof ctx.chain?.refreshLookupTables === 'function' && nowSecs - lastLookupTablesAt >= lookupTablesEverySecs) {
       try {
         await ctx.chain.refreshLookupTables();
+        lastLookupTablesAt = nowSecs;
       } catch (error) {
         log('warn', 'lookup-table-refresh-failed', { error: scrubText(error?.message) });
       }

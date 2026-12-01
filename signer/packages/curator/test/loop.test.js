@@ -481,7 +481,7 @@ test('tick: a failed snapshot read marks the tick, journals once, and never leak
 
 test('tick: LOW_SOL is a standing alert, raised under the floor and resolved above it', async () => {
   const ctx = mk({ snapshot: fakeSnapshot({ lamports: 1_000_000 }) });
-  const loop = createLoop({ ctx });
+  const loop = createLoop({ ctx, fullEverySecs: 0 });
   const low = await loop.tick();
   assert.deepEqual(low.alerts.map((a) => a.code), ['LOW_SOL']);
   ctx.clock.advance(30);
@@ -519,10 +519,10 @@ test('start ticks at once and on the interval; stop ends it; ticks never overlap
     let resolveRead;
     let reads = 0;
     const ctx = mk({ depsOverrides: { readSnapshot: () => { reads += 1; return new Promise((resolve) => { resolveRead = resolve; }); } } });
-    const loop = createLoop({ ctx, intervalMs: 1000 });
+    const loop = createLoop({ ctx, intervalMs: 1000, fullEverySecs: 0 });
     loop.start();
     assert.equal(loop.state().running, true);
-    await Promise.resolve();
+    await new Promise((resolve) => setImmediate(resolve)); // the row read comes first now
     assert.equal(reads, 1, 'the first tick runs at start');
     mock.timers.tick(1000);
     await Promise.resolve();
@@ -530,7 +530,7 @@ test('start ticks at once and on the interval; stop ends it; ticks never overlap
     resolveRead(fakeSnapshot());
     await new Promise((resolve) => setImmediate(resolve));
     mock.timers.tick(1000);
-    await Promise.resolve();
+    await new Promise((resolve) => setImmediate(resolve)); // the row read comes first now
     assert.equal(reads, 2);
     resolveRead(fakeSnapshot());
     await loop.stop();
@@ -551,7 +551,7 @@ test('tick: an invariant the tick could not verify holds the machine and every w
     depsOverrides: { checkInvariants: (snapshot) => ({ ok: true, unverified: snapshot.accountantAccount ? [] : ['accountant.recipient1'] }) },
   });
   ctx.clock.set((EFF + 5) * 1000);
-  const loop = createLoop({ ctx });
+  const loop = createLoop({ ctx, fullEverySecs: 0 });
   const first = await loop.tick();
   assert.equal(first.ok, true);
   assert.deepEqual(first.alerts.map((a) => [a.key, a.code]), [['invariants_unverified', 'INVARIANTS_UNVERIFIED']]);
@@ -592,7 +592,7 @@ test('tick: the api row\'s RFC 3339 pendingTargets arm the machine with numeric 
   const rowPending = { targets: NEW_TARGETS, proposedAt: rfc(T0), effectiveAt: rfc(EFF) };
   const ctx = mk({ snapshot: fakeSnapshot({ pending: rowPending }) });
   ctx.clock.set((EFF - 1000) * 1000);
-  const loop = createLoop({ ctx });
+  const loop = createLoop({ ctx, fullEverySecs: 0 });
   await loop.tick();
   assert.equal(ctx.state.apply.state, 'ARMED');
   assert.equal(ctx.state.apply.effectiveAt, EFF, 'RFC 3339 → unix seconds, not NaN');
@@ -608,11 +608,11 @@ test('tick: the api row\'s RFC 3339 pendingTargets arm the machine with numeric 
   assert.deepEqual(ctx.state.apply.targets, NEW_TARGETS, 'the row still supplies the target set');
 });
 
-test('tick: the NAV lookup table is refreshed every tick through ctx.chain.refreshLookupTables; a failing refresh is logged without its URL and does not stop the tick', async () => {
+test('tick: with both intervals at 0 the NAV lookup table is refreshed every tick through ctx.chain.refreshLookupTables; a failing refresh is logged without its URL and does not stop the tick', async () => {
   const ctx = mk();
   let calls = 0;
   ctx.chain.refreshLookupTables = async () => { calls += 1; if (calls === 2) throw new Error('getAddressLookupTable failed for https://rpc.example.com/key-SECRET'); };
-  const loop = createLoop({ ctx });
+  const loop = createLoop({ ctx, fullEverySecs: 0, lookupTablesEverySecs: 0 });
   await loop.tick();
   ctx.clock.advance(30);
   const out = await loop.tick();
@@ -649,7 +649,7 @@ test('a tick whose invariants are unverified does not stamp the metadata; the ne
     metadataLinks: { policy },
     depsOverrides: { checkInvariants: (snapshot) => ({ ok: true, unverified: snapshot.accountantAccount ? [] : ['accountant.recipient1'] }) },
   });
-  const loop = createLoop({ ctx });
+  const loop = createLoop({ ctx, fullEverySecs: 0 });
   await loop.tick();
   assert.deepEqual(ctx.state.invariantsUnverified, ['accountant.recipient1']);
   assert.equal(ctx.state.invariantsVerifiedAt, null);
@@ -708,4 +708,96 @@ test('fullTickReason: ARMED is light until its window, INACTIVE until the book w
   for (const state of ['DONE', 'BLOCKED', 'ESCALATED']) {
     assert.equal(fullTickReason(reasonInput({ apply: { ...initialApplyState(), state } })), null, state);
   }
+});
+
+test('a light tick advances lastTick and reads no chain', async () => {
+  const ctx = fakeCtx();
+  let lut = 0;
+  ctx.chain.refreshLookupTables = async () => { lut += 1; };
+  const loop = createLoop({ ctx });
+  await loop.tick();
+  ctx.trace.length = 0;
+  ctx.clock.advance(30);
+  const out = await loop.tick();
+  assert.equal(out.light, true);
+  assert.deepEqual(ctx.trace, []);
+  assert.equal(ctx.state.lastTick.at, T0 + 30);
+  assert.equal(lut, 0);
+  ctx.cleanup();
+});
+
+test('a full tick comes back 600 s after the last one', async () => {
+  const ctx = fakeCtx();
+  const loop = createLoop({ ctx });
+  await loop.tick();
+  ctx.clock.advance(570);
+  assert.equal((await loop.tick()).light, true);
+  ctx.trace.length = 0;
+  ctx.clock.advance(30);
+  assert.notEqual((await loop.tick()).light, true);
+  assert.ok(ctx.trace.includes('readSnapshot'));
+  ctx.cleanup();
+});
+
+test('a pending change appearing in the row makes the tick full and arms it', async () => {
+  const ctx = fakeCtx();
+  const loop = createLoop({ ctx });
+  await loop.tick();
+  ctx.deps.setSnapshot(fakeSnapshot({ pending: { effectiveAt: T0 + 86400, proposedAt: T0, targets: NEW_TARGETS } }));
+  ctx.clock.advance(30);
+  const out = await loop.tick();
+  assert.notEqual(out.light, true);
+  assert.equal(ctx.state.apply.state, 'ARMED');
+  ctx.cleanup();
+});
+
+test('a failed row read runs the full tick', async () => {
+  const ctx = fakeCtx();
+  const loop = createLoop({ ctx });
+  await loop.tick();
+  ctx.client.portfolio = async () => { throw new Error('api down'); };
+  ctx.trace.length = 0;
+  ctx.clock.advance(30);
+  await loop.tick();
+  assert.ok(ctx.trace.includes('readSnapshot'));
+  ctx.cleanup();
+});
+
+test('a failed full snapshot is retried on the next tick', async () => {
+  let fail = true;
+  const ctx = fakeCtx({ depsOverrides: { readSnapshot: async () => { if (fail) throw new Error('rpc down'); return fakeSnapshot(); } } });
+  const loop = createLoop({ ctx });
+  assert.equal((await loop.tick()).ok, false);
+  fail = false;
+  ctx.clock.advance(30);
+  const out = await loop.tick();
+  assert.equal(out.ok, true);
+  assert.notEqual(out.light, true);
+  ctx.cleanup();
+});
+
+test('lookup tables are read at most every 600 s across full ticks', async () => {
+  const ctx = fakeCtx();
+  let lut = 0;
+  ctx.chain.refreshLookupTables = async () => { lut += 1; };
+  const loop = createLoop({ ctx, fullEverySecs: 0 });
+  for (let i = 0; i < 21; i += 1) {
+    await loop.tick();
+    ctx.clock.advance(30);
+  }
+  assert.equal(lut, 1);
+  ctx.cleanup();
+});
+
+test('a successful write makes the next tick full', async () => {
+  const ctx = fakeCtx();
+  const loop = createLoop({ ctx });
+  await loop.tick();
+  ctx.state.fullTickDue = true;
+  ctx.trace.length = 0;
+  ctx.clock.advance(30);
+  await loop.tick();
+  assert.ok(ctx.trace.includes('readSnapshot'));
+  assert.equal(ctx.state.fullTickDue, false);
+  ctx.cleanup();
 });
