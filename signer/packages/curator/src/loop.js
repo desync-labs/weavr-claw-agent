@@ -2,8 +2,11 @@
  * The 30 s loop and the apply state machine (plan §4.5). Apply is not a cron
  * job and not an LLM decision: once a change is announced on chain the
  * signer applies it itself when the notice elapses and the gates pass, so a
- * lost Hermes container cannot strand a proposal. Each tick: snapshot →
- * invariants (self-lock on drift) → machine step → alerts → gauges.
+ * lost Hermes container cannot strand a proposal. Each tick reads the book's
+ * api row; a full tick (`fullTickReason`) then runs snapshot → invariants
+ * (self-lock on drift) → machine step → alerts → gauges, and a light one
+ * stops there. Most ticks are light: nothing pending, a change far from its
+ * window, or a parked one.
  * `stepApply` and `applyOutcome` are pure so every row of the §4.5 table is
  * a faked test; `createLoop` is the only place with a clock, a snapshot
  * read and a send, and all three come through `ctx`.
@@ -31,11 +34,12 @@
  * a pause), the `invariants_unverified` alert is raised once, and all of it
  * lifts on its own the tick the reads succeed.
  *
- * Why the tick refreshes the NAV lookup table (`ctx.chain.refreshLookupTables`):
+ * Why a full tick refreshes the NAV lookup table (`ctx.chain.refreshLookupTables`):
  * an apply page is a v0 message whose accounts are indexes into that table,
  * and the decoder can only assert an account it can resolve. The keeper
  * extends the table when pools are added, so a copy read once at boot goes
- * stale; one account read per tick keeps it current.
+ * stale; a re-read every LOOKUP_TABLES_EVERY_SECS keeps it current, and a
+ * decoder miss re-reads it at once (verbs.js).
  */
 import { Refusal } from './errors.js';
 import { stampMetadata } from './metadata.js';
@@ -260,7 +264,6 @@ export function applyOutcome(applyState, outcome, now, policy) {
   return { next: { ...s, state: 'PREFLIGHT', since: now, sendFailures, attempts, lastBlocker: blocker }, actions: journal };
 }
 
-/** The Prometheus gauges from `ctx.state`, read at request time so a pause or a heartbeat shows at once. */
 /** The apply states that read the chain on every tick. ARMED waits for its window, and the rest hold. */
 const WORKING = new Set(['WAIT_NOTICE', 'PREFLIGHT', 'SEND', 'CONFIRM']);
 
@@ -278,19 +281,23 @@ function pendingKeyOf(row) {
  * Why this tick must read the chain, or null when the book's api row is
  * enough (a light tick). A full tick runs everything a tick ran before light
  * ticks existed; a light tick reads the row and decides nothing. Reasons, in
- * order: no full tick yet; a write since the last tick (a change this signer
- * proposed is armed at once); the row could not be read (the full read keeps
+ * order: no full tick yet; a write, a resume or an unlock since the last tick
+ * (a change this signer proposed, or saw while held, is armed at once); an
+ * invariant the last full tick could not verify (it holds every write); the
+ * row could not be read (the full read keeps
  * its fallback to cached keys); the last full tick is `fullEverySecs` old;
  * the row's pending change differs from the last full tick's (appeared,
  * gone, another time or other targets); an apply is paging; the machine is
  * working; ARMED reaches its window within a tick; an INACTIVE book's row
  * says it is awake.
- * @param {{ row: object|null, rowRead: boolean, lastFull: { at: number, row: object|null }|null, apply: object, fullTickDue: boolean, now: number, policy: object, tickSecs: number, fullEverySecs: number }} input
+ * @param {{ row: object|null, rowRead: boolean, lastFull: { at: number, row: object|null }|null, apply: object, fullTickDue: boolean, invariantsUnverified?: string[]|null, now: number, policy: object, tickSecs: number, fullEverySecs: number }} input
  * @returns {string|null}
  */
-export function fullTickReason({ row, rowRead, lastFull, apply, fullTickDue, now, policy, tickSecs, fullEverySecs }) {
+export function fullTickReason({ row, rowRead, lastFull, apply, fullTickDue, invariantsUnverified = null, now, policy, tickSecs, fullEverySecs }) {
   if (!lastFull) return 'first';
   if (fullTickDue) return 'write';
+  // An unverified invariant holds every write: re-read until it is verified.
+  if (Array.isArray(invariantsUnverified) && invariantsUnverified.length > 0) return 'unverified';
   if (!rowRead || !row) return 'row_unread';
   if (now - lastFull.at >= fullEverySecs) return 'interval';
   if (pendingKeyOf(row) !== pendingKeyOf(lastFull.row)) return 'pending_changed';
@@ -303,6 +310,7 @@ export function fullTickReason({ row, rowRead, lastFull, apply, fullTickDue, now
   return null;
 }
 
+/** The Prometheus gauges from `ctx.state`, read at request time so a pause or a heartbeat shows at once. */
 export function gaugesOf(ctx) {
   const state = ctx.state;
   const nowSecs = Math.floor(ctx.now() / 1000);
@@ -328,15 +336,15 @@ const describeDrift = (drift) => (Array.isArray(drift) ? drift : [])
   .map((d) => `${d.invariant}: expected ${d.expected}, actual ${d.actual}`)
   .join('; ') || 'invariant drift';
 
-/**
- * @param {{ ctx: object, intervalMs?: number }} opts
- * @returns {{ start: () => void, stop: () => Promise<void>, tick: () => Promise<{ at: number, ok: boolean, applyState: string, blockers: object[], alerts: object[], error?: string }>, state: () => object }}
- */
 /** A full tick at least this often, whatever the api row says. */
 export const FULL_TICK_EVERY_SECS = 600;
 /** Lookup tables re-read at most this often (a decoder miss re-reads them at once, verbs.js). */
 export const LOOKUP_TABLES_EVERY_SECS = 600;
 
+/**
+ * @param {{ ctx: object, intervalMs?: number, fullEverySecs?: number, lookupTablesEverySecs?: number }} opts
+ * @returns {{ start: () => void, stop: () => Promise<void>, tick: () => Promise<{ at: number, ok: boolean, light?: boolean, applyState: string, blockers: object[], alerts: object[], error?: string }>, state: () => object }}
+ */
 export function createLoop(opts) {
   const {
     ctx,
@@ -429,6 +437,7 @@ export function createLoop(opts) {
       lastFull,
       apply: ctx.state.apply,
       fullTickDue: Boolean(ctx.state.fullTickDue),
+      invariantsUnverified: ctx.state.invariantsUnverified,
       now: nowSecs,
       policy: ctx.policy,
       tickSecs,

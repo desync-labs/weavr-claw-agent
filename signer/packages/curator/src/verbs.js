@@ -1282,6 +1282,8 @@ export async function resume(ctx, args, meta) {
   meta = normMeta(meta);
   const why = whyOf(args);
   ctx.state.paused = false;
+  // A change seen while paused was not armed: the loop's next tick reads the chain.
+  ctx.state.fullTickDue = true;
   journalAppend(ctx, { kind: 'resume', caller: meta.caller, session: meta.session, tokenKind: meta.tokenKind, why: why || null });
   ctx.log?.('info', 'resumed', { caller: meta.caller, why: why || null });
   return { ok: true, paused: false };
@@ -1310,6 +1312,8 @@ export async function unlock(ctx, args, meta) {
   if (!check?.ok) refuse('INVARIANT_DRIFT', 'the drift is still present; fix it on chain before unlocking', { drift: check?.drift ?? [] });
   const locked = ctx.state.selfLocked;
   ctx.state.selfLocked = null;
+  // As for resume: the loop's next tick reads the chain and runs the machine.
+  ctx.state.fullTickDue = true;
   journalAppend(ctx, { kind: 'unlock', ...base, lockedAt: locked.at, reason: locked.reason });
   clearAlert(ctx, 'invariants');
   ctx.log?.('warn', 'unlocked', { caller: meta.caller, why });

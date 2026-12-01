@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import anchor from '@coral-xyz/anchor';
 import { fakeCtx, fakeSnapshot, meta, NEW_TARGETS, LEGS, LEGS_AFTER, POLICY, T0, KEYS, WALLET } from './fakes.js';
 import { stepApply, applyOutcome, createLoop, gaugesOf, APPLY_STATES, fullTickReason } from '../src/loop.js';
-import { initialApplyState, propose, alerts } from '../src/verbs.js';
+import { initialApplyState, propose, alerts, resume, unlock } from '../src/verbs.js';
 import { applyGates } from '../src/preflight.js';
 import { loadPolicy } from '../src/policy.js';
 import { Refusal } from '../src/errors.js';
@@ -800,4 +800,45 @@ test('a successful write makes the next tick full', async () => {
   assert.ok(ctx.trace.includes('readSnapshot'));
   assert.equal(ctx.state.fullTickDue, false);
   ctx.cleanup();
+});
+
+test('fullTickReason: an unverified invariant makes every tick full until the reads succeed', () => {
+  assert.equal(fullTickReason(reasonInput({ invariantsUnverified: ['factory.guardian'] })), 'unverified');
+  assert.equal(fullTickReason(reasonInput({ invariantsUnverified: [] })), null);
+  assert.equal(fullTickReason(reasonInput({ invariantsUnverified: null })), null);
+});
+
+test('a hold for unverified invariants lifts on the next tick the reads succeed, with the default intervals', async () => {
+  let calls = 0;
+  const ctx = fakeCtx({ depsOverrides: {
+    checkInvariants: () => { calls += 1; return calls === 1 ? { ok: true, unverified: ['factory.guardian'] } : { ok: true, unverified: [] }; },
+  } });
+  const loop = createLoop({ ctx });
+  await loop.tick();
+  assert.deepEqual(ctx.state.invariantsUnverified, ['factory.guardian']);
+  ctx.clock.advance(30);
+  const out = await loop.tick();
+  assert.notEqual(out.light, true);
+  assert.equal(ctx.state.invariantsUnverified, null);
+  ctx.cleanup();
+});
+
+test('resume and unlock make the next tick full, so a change seen while held is armed at once', async () => {
+  const pending = { effectiveAt: T0 + 86400, proposedAt: T0, targets: NEW_TARGETS };
+  for (const [hold, release] of [
+    [(ctx) => { ctx.state.paused = true; }, (ctx) => resume(ctx, { why: 'back' }, meta({ tokenKind: 'ops' }))],
+    [(ctx) => { ctx.state.selfLocked = { at: T0, reason: 'INVARIANT_DRIFT', drift: [] }; }, (ctx) => unlock(ctx, { why: 'fixed on chain' }, meta({ tokenKind: 'ops' }))],
+  ]) {
+    const ctx = fakeCtx({ snapshot: fakeSnapshot({ pending }) });
+    hold(ctx);
+    const loop = createLoop({ ctx });
+    await loop.tick();
+    assert.equal(ctx.state.apply.state, 'IDLE', 'held: the machine does not run');
+    await release(ctx);
+    ctx.clock.advance(30);
+    const out = await loop.tick();
+    assert.notEqual(out.light, true);
+    assert.equal(ctx.state.apply.state, 'ARMED');
+    ctx.cleanup();
+  }
 });
