@@ -248,7 +248,7 @@ test('loadLookupTables reads the allowed tables\' contents through the connectio
   assert.equal((await loadLookupTables({}, new Set())).size, 0);
 });
 
-test('boot reads the NAV table\'s contents once and wires the allowlist, the contents Map and the refresh on ctx.chain; the loop refreshes it again on its tick', async () => {
+test('boot reads the NAV table\'s contents once and wires the allowlist, the contents Map and the refresh on ctx.chain; the loop\'s first tick does not read it again', async () => {
   const table = Keypair.generate().publicKey;
   const account = tableAccount(table, [Keypair.generate().publicKey, Keypair.generate().publicKey]);
   let reads = 0;
@@ -278,7 +278,8 @@ test('boot reads the NAV table\'s contents once and wires the allowlist, the con
     assert.equal(ctx.chain.lookupTables.get(table.toBase58()), account, 'the contents, not only the address');
     assert.equal(typeof ctx.chain.refreshLookupTables, 'function');
     await loop.tick();
-    assert.ok(reads >= 2, `once at boot and once per tick (${reads})`);
+    // Boot just read it; the loop re-reads at most every LOOKUP_TABLES_EVERY_SECS.
+    assert.equal(reads, 1, `once at boot, not again on the first tick (${reads})`);
     const boot0 = readFileSync(journalFile, 'utf8').trim().split('\n').map((line) => JSON.parse(line))[0];
     assert.equal(boot0.kind, 'boot');
     assert.equal(boot0.lookupTables, 1);

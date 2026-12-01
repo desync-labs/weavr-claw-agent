@@ -1333,3 +1333,18 @@ test('status shows the configured links beside the tags', async () => {
   const ctx = mk({ metadataLinks: { policy: POLICY_LINK } });
   assert.deepEqual(verbs.statusBody(ctx, fakeSnapshot()).metadata, { tags: [], links: { policy: POLICY_LINK }, state: 'pending', at: null, updatedAt: null, error: null });
 });
+
+test('a confirmed write makes the loop read the chain on its next tick', async () => {
+  const ctx = mk();
+  assert.equal(ctx.state.fullTickDue, false);
+  await verbs.propose(ctx, { targets: NEW_TARGETS, why: 'rotate into LST' }, meta());
+  assert.equal(ctx.state.fullTickDue, true);
+});
+
+test('a refused write leaves the next tick light', async () => {
+  const ctx = mk({ depsOverrides: {
+    evaluateProposal: () => ({ ok: false, code: 'TURNOVER_CAP', message: 'turnover over the cap', refusals: [], summary: { turnoverBps: 3500 } }),
+  } });
+  await rejectsWith(verbs.propose(ctx, { targets: NEW_TARGETS, why: 'too much' }, meta()), 'TURNOVER_CAP');
+  assert.equal(ctx.state.fullTickDue, false);
+});
