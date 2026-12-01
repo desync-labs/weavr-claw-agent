@@ -8,7 +8,7 @@ import { test, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import anchor from '@coral-xyz/anchor';
 import { fakeCtx, fakeSnapshot, meta, NEW_TARGETS, LEGS, LEGS_AFTER, POLICY, T0, KEYS, WALLET } from './fakes.js';
-import { stepApply, applyOutcome, createLoop, gaugesOf, APPLY_STATES } from '../src/loop.js';
+import { stepApply, applyOutcome, createLoop, gaugesOf, APPLY_STATES, fullTickReason } from '../src/loop.js';
 import { initialApplyState, propose, alerts } from '../src/verbs.js';
 import { applyGates } from '../src/preflight.js';
 import { loadPolicy } from '../src/policy.js';
@@ -661,4 +661,51 @@ test('a tick whose invariants are unverified does not stamp the metadata; the ne
   assert.equal(ctx.state.metadata.state, 'ok');
   assert.deepEqual(ctx.metadata.doc.links, { policy });
   assert.deepEqual(ctx.metadata.doc.tags, ['agent-managed']);
+});
+
+// ------------------------------------------------------------ light ticks
+
+const lightRow = (over = {}) => ({ ...fakeSnapshot().portfolioRow, ...over });
+const pend = (effectiveAt, targets = NEW_TARGETS) => ({ effectiveAt, proposedAt: effectiveAt - 86400, targets });
+const reasonInput = (over = {}) => ({
+  row: lightRow(), rowRead: true, lastFull: { at: T0, row: lightRow() }, apply: initialApplyState(),
+  fullTickDue: false, now: T0 + 30, policy: POLICY, tickSecs: 30, fullEverySecs: 600, ...over,
+});
+
+test('fullTickReason: an idle tick after a full one is light', () => {
+  assert.equal(fullTickReason(reasonInput()), null);
+});
+
+test('fullTickReason: the triggers, in order', () => {
+  assert.equal(fullTickReason(reasonInput({ lastFull: null })), 'first');
+  assert.equal(fullTickReason(reasonInput({ fullTickDue: true })), 'write');
+  assert.equal(fullTickReason(reasonInput({ row: null, rowRead: false })), 'row_unread');
+  assert.equal(fullTickReason(reasonInput({ now: T0 + 600 })), 'interval');
+  assert.equal(fullTickReason(reasonInput({ now: T0 + 599 })), null);
+  assert.equal(fullTickReason(reasonInput({ row: lightRow({ pendingTargets: pend(T0 + 86400) }) })), 'pending_changed');
+  const pending = reasonInput({ lastFull: { at: T0, row: lightRow({ pendingTargets: pend(T0 + 86400) }) } });
+  assert.equal(fullTickReason({ ...pending, row: lightRow({ pendingTargets: pend(T0 + 86400) }) }), null);
+  assert.equal(fullTickReason({ ...pending, row: lightRow({ pendingTargets: pend(T0 + 90000) }) }), 'pending_changed');
+  assert.equal(fullTickReason({ ...pending, row: lightRow() }), 'pending_changed');
+  assert.equal(fullTickReason(reasonInput({ row: lightRow({ applyNextPage: 2 }) })), 'apply_paging');
+  for (const state of ['WAIT_NOTICE', 'PREFLIGHT', 'SEND', 'CONFIRM']) {
+    assert.equal(fullTickReason(reasonInput({ apply: { ...initialApplyState(), state } })), 'apply_active', state);
+  }
+});
+
+test('fullTickReason: ARMED is light until its window, INACTIVE until the book wakes', () => {
+  const eff = T0 + 300 + 120 + 30;
+  const armed = (now) => reasonInput({ now, apply: { ...initialApplyState(), state: 'ARMED', effectiveAt: eff } });
+  assert.equal(fullTickReason(armed(eff - 120 - 30 - 1)), null);
+  assert.equal(fullTickReason(armed(eff - 120 - 30)), 'armed_window');
+  const inactive = (priceState) => reasonInput({
+    row: lightRow({ priceState }),
+    lastFull: { at: T0, row: lightRow({ priceState }) },
+    apply: { ...initialApplyState(), state: 'INACTIVE', effectiveAt: eff },
+  });
+  assert.equal(fullTickReason(inactive('inactive')), null);
+  assert.equal(fullTickReason(inactive('fresh')), 'book_active');
+  for (const state of ['DONE', 'BLOCKED', 'ESCALATED']) {
+    assert.equal(fullTickReason(reasonInput({ apply: { ...initialApplyState(), state } })), null, state);
+  }
 });

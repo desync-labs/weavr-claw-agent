@@ -41,7 +41,7 @@ import { Refusal } from './errors.js';
 import { stampMetadata } from './metadata.js';
 import {
   applySend, refreshNav, raiseAlert, clearAlert, clearApplyAlerts, depsOf, scrubText,
-  pendingOf, currentTargetsOf, targetsEqual, keeperOkOf, initialApplyState, writeAttemptsLastHour, num,
+  pendingOf, currentTargetsOf, targetsEqual, keeperOkOf, initialApplyState, writeAttemptsLastHour, num, secsOf,
 } from './verbs.js';
 
 /**
@@ -261,6 +261,48 @@ export function applyOutcome(applyState, outcome, now, policy) {
 }
 
 /** The Prometheus gauges from `ctx.state`, read at request time so a pause or a heartbeat shows at once. */
+/** The apply states that read the chain on every tick. ARMED waits for its window, and the rest hold. */
+const WORKING = new Set(['WAIT_NOTICE', 'PREFLIGHT', 'SEND', 'CONFIRM']);
+
+/** The api row's pending change, reduced to what tells two changes apart; null when there is none. */
+function pendingKeyOf(row) {
+  const pending = row?.pendingTargets;
+  if (!pending || typeof pending !== 'object') return null;
+  const targets = Array.isArray(pending.targets)
+    ? pending.targets.map((t) => ({ poolId: String(t.poolId), weightBps: Number(t.weightBps) }))
+    : null;
+  return JSON.stringify({ effectiveAt: secsOf(pending.effectiveAt), targets });
+}
+
+/**
+ * Why this tick must read the chain, or null when the book's api row is
+ * enough (a light tick). A full tick runs everything a tick ran before light
+ * ticks existed; a light tick reads the row and decides nothing. Reasons, in
+ * order: no full tick yet; a write since the last tick (a change this signer
+ * proposed is armed at once); the row could not be read (the full read keeps
+ * its fallback to cached keys); the last full tick is `fullEverySecs` old;
+ * the row's pending change differs from the last full tick's (appeared,
+ * gone, another time or other targets); an apply is paging; the machine is
+ * working; ARMED reaches its window within a tick; an INACTIVE book's row
+ * says it is awake.
+ * @param {{ row: object|null, rowRead: boolean, lastFull: { at: number, row: object|null }|null, apply: object, fullTickDue: boolean, now: number, policy: object, tickSecs: number, fullEverySecs: number }} input
+ * @returns {string|null}
+ */
+export function fullTickReason({ row, rowRead, lastFull, apply, fullTickDue, now, policy, tickSecs, fullEverySecs }) {
+  if (!lastFull) return 'first';
+  if (fullTickDue) return 'write';
+  if (!rowRead || !row) return 'row_unread';
+  if (now - lastFull.at >= fullEverySecs) return 'interval';
+  if (pendingKeyOf(row) !== pendingKeyOf(lastFull.row)) return 'pending_changed';
+  if (typeof row.applyNextPage === 'number' && row.applyNextPage !== 0) return 'apply_paging';
+  const state = apply?.state;
+  if (WORKING.has(state)) return 'apply_active';
+  if (state === 'ARMED' && apply.effectiveAt != null
+    && now >= apply.effectiveAt - applyPolicy(policy).armBeforeEffectiveSecs - tickSecs) return 'armed_window';
+  if (state === 'INACTIVE' && row.priceState !== 'inactive') return 'book_active';
+  return null;
+}
+
 export function gaugesOf(ctx) {
   const state = ctx.state;
   const nowSecs = Math.floor(ctx.now() / 1000);
