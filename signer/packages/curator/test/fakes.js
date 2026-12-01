@@ -116,7 +116,13 @@ export function fakeDeps(over = {}) {
     renderPrometheus: (gauges) => `${Object.entries(gauges).map(([k, v]) => (typeof v === 'number' ? `${k} ${v}` : `${k}{state="${v}"} 1`)).join('\n')}\n`,
     nameProgramError: () => null,
   };
-  const deps = { trace, setSnapshot: (s) => { holder.snapshot = s; } };
+  // peekSnapshot is untraced: the fake api row (fakeCtx) reads it, and a
+  // row read is not a chain read.
+  const deps = {
+    trace,
+    setSnapshot: (s) => { holder.snapshot = s; },
+    peekSnapshot: () => (typeof holder.snapshot === 'function' ? holder.snapshot() : holder.snapshot),
+  };
   for (const [name, impl] of Object.entries(base)) {
     const fn = rest[name] ?? impl;
     deps[name] = (...args) => { trace.push(name); return fn(...args); };
@@ -246,6 +252,9 @@ export function fakeCtx(over = {}) {
   const journal = over.journal ?? new Journal({ file: journalFile, now: clock.now, stdout: null });
   const deps = over.deps ?? fakeDeps({ snapshot: over.snapshot, trace, ...(over.depsOverrides ?? {}) });
   const client = over.client ?? fakeClient({ trace });
+  // The api row a light tick reads: the current fake snapshot's row, so a
+  // test that swaps the snapshot changes the row too.
+  if (!over.client) client.portfolio = async () => (await deps.peekSnapshot?.())?.portfolioRow ?? {};
   const signer = over.signer ?? fakeSigner({ trace });
   const metadata = over.metadata === undefined ? fakeMetadata({ trace, clock }) : over.metadata;
   const logs = [];
