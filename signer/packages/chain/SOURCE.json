@@ -1,6 +1,6 @@
 {
   "repo": "desync-labs/composable-portfolios-backend",
-  "commit": "cc48f1f52c852ce720e3ee5bd3fd044ebf419dc4",
+  "commit": "d14a59f0cc37d3dcbfc87308db117b3e9ebab704",
   "note": "the backend commit that last touched the mirrored files when scripts/dev/sync_signer_chain.mjs (composable-portfolios-ops) ran; the six chain files, the manifest and the IDLs are byte for byte the backend's, subset.js is compared by value",
-  "syncedAt": "2026-10-08"
+  "syncedAt": "2026-12-03"
 }

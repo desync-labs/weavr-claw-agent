@@ -6,7 +6,7 @@
  * test/errors.test.js prove the embedded copy matches the checkout.
  */
 
-/** FactoryError (composable-portfolios-programs/programs/portfolio_factory/src/errors.rs): 67 variants. */
+/** FactoryError (composable-portfolios-programs/programs/portfolio_factory/src/errors.rs): 73 variants. */
 export const FACTORY_ERRORS = Object.freeze([
   'CreationPaused',
   'TooManyLegs',
@@ -75,9 +75,15 @@ export const FACTORY_ERRORS = Object.freeze([
   'MathOverflow',
   'Unauthorized',
   'RebalanceNotAuthorized',
+  'MaxWeightOutOfRange',
+  'MaxWeightUnchanged',
+  'MaxWeightChangePending',
+  'NoMaxWeightChangePending',
+  'MaxWeightChangeNotDue',
+  'PoolVaultMismatch',
 ]);
 
-/** STokenError (splyce-composable-core/programs/stoken/src/errors.rs): 131 variants. */
+/** STokenError (splyce-composable-core/programs/stoken/src/errors.rs): 138 variants. */
 export const STOKEN_ERRORS = Object.freeze([
   'Unauthorized',
   'InvalidFee',
@@ -210,4 +216,11 @@ export const STOKEN_ERRORS = Object.freeze([
   'CooldownNotRaised',
   'TurnoverFeeTooLarge',
   'TurnoverFeeExceedsSupplyCap',
+  'InvalidShareMetadata',
+  'ShareMetadataUnchanged',
+  'NoShareMetadataChangePending',
+  'ShareMetadataChangeNotDue',
+  'InvalidMetadataAccount',
+  'MinOutNotMet',
+  'InvalidVaultLayout',
 ]);

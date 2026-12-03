@@ -3,7 +3,7 @@
  * Catalogue reads and confirm polls must back off, not fail the API.
  */
 export const RPC_RETRY =
-  /Internal error|429|Too Many|timed out|fetch failed|ECONNRESET|ETIMEDOUT|502|503/i;
+  /Internal error|429|Too Many|timed out|fetch failed|ECONNRESET|ETIMEDOUT|502|503|overloaded/i;
 
 export async function withRpcRetry(fn, attempts = 8) {
   let lastError;
