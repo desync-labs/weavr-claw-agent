@@ -453,7 +453,9 @@
     {
       "name": "request_unwind",
       "docs": [
-        "Asks a pool vault to redeem shares, recording why the unwind is allowed."
+        "Asks a pool vault to redeem shares, recording why the unwind is allowed.",
+        "`request_id` seeds the core withdrawal request (keeper convention:",
+        "unix seconds << 22 | random bits)."
       ],
       "discriminator": [
         40,
@@ -543,6 +545,10 @@
         },
         {
           "name": "min_amount_out",
+          "type": "u64"
+        },
+        {
+          "name": "request_id",
           "type": "u64"
         }
       ]
@@ -729,14 +735,14 @@
     {
       "name": "VaultConfig",
       "discriminator": [
-        99,
-        86,
-        43,
-        216,
-        184,
-        102,
-        119,
-        77
+        234,
+        92,
+        195,
+        194,
+        144,
+        149,
+        79,
+        101
       ]
     },
     {
@@ -903,7 +909,7 @@
           {
             "name": "max_idle_buffer",
             "docs": [
-              "Becomes `max_total_idle` \u2014 undeployed cash only, not a TVL cap."
+              "Becomes `max_total_idle` — undeployed cash only, not a TVL cap."
             ],
             "type": "u64"
           },
@@ -923,9 +929,9 @@
       "docs": [
         "Append-only creation-policy tail on `FactoryConfig`.",
         "",
-        "Lives here \u2014 not inside `CreationPolicy` \u2014 because `policy` sits in the",
+        "Lives here — not inside `CreationPolicy` — because `policy` sits in the",
         "middle of the account. New fields must append so a NOW-era config still",
-        "deserializes (zeros \u2192 demo inherit)."
+        "deserializes (zeros → demo inherit)."
       ],
       "type": {
         "kind": "struct",
@@ -1145,7 +1151,7 @@
           {
             "name": "profile",
             "docs": [
-              "I-1 / M-5. Absent on NOW-era accounts (read as zero \u2192 demo inherit)."
+              "I-1 / M-5. Absent on NOW-era accounts (read as zero → demo inherit)."
             ],
             "type": {
               "defined": {
@@ -2279,13 +2285,6 @@
             "name": "price_acceptance_cooldown_secs",
             "docs": [
               "Cooldown period in seconds after which anyone can accept pending price"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "next_withdrawal_id",
-            "docs": [
-              "Storage for withdrawal sequence counter"
             ],
             "type": "u64"
           },

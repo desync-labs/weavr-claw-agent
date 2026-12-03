@@ -77,6 +77,38 @@ export const rpcRequests = counter(
   'Chain RPC calls, after the retry wrapper has finished with them.',
   ['method', 'outcome'],
 );
+export const rpcHttpRequests = counter(
+  'weavr_rpc_http_requests_total',
+  'HTTP requests sent to the RPC, one per JSON-RPC call, by method. Counted at fetch, so it includes calls the retry wrapper does not name and every retry attempt.',
+  ['method'],
+);
+
+/** The JSON-RPC methods named by a request body: one, a batch's worth, or "unknown". */
+function methodsOf(body) {
+  try {
+    const parsed = typeof body === 'string' ? JSON.parse(body) : null;
+    const calls = Array.isArray(parsed) ? parsed : [parsed];
+    return calls.map((call) => (typeof call?.method === 'string' ? call.method : 'unknown'));
+  } catch {
+    return ['unknown'];
+  }
+}
+
+/**
+ * A fetch that counts each JSON-RPC call it carries before sending it on.
+ * Counting never throws: a body it cannot read is "unknown", not an error.
+ */
+export function countedFetch(fetchImpl = globalThis.fetch) {
+  return (input, init) => {
+    try {
+      for (const method of methodsOf(init?.body)) rpcHttpRequests.inc({ method });
+    } catch {
+      // metrics must not break a request
+    }
+    return fetchImpl(input, init);
+  };
+}
+
 export const rpcDuration = histogram(
   'weavr_rpc_request_duration_seconds',
   'Time for a chain RPC call including any retries it needed.',
