@@ -8,6 +8,46 @@
   },
   "instructions": [
     {
+      "name": "accept_access_record",
+      "discriminator": [
+        192,
+        148,
+        179,
+        22,
+        104,
+        174,
+        145,
+        211
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "access_record",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "authority",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
       "name": "accept_curator",
       "discriminator": [
         43,
@@ -60,6 +100,33 @@
       "args": []
     },
     {
+      "name": "accept_factory_change_delay",
+      "discriminator": [
+        156,
+        65,
+        41,
+        66,
+        204,
+        54,
+        193,
+        53
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "change_policy",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "accept_fee_recipient",
       "docs": [
         "Completes it once the accountant's cooldown has run. The proposed",
@@ -80,7 +147,7 @@
           "name": "caller",
           "docs": [
             "The proposed recipient. Signing here is the proof that the destination",
-            "is controlled \u2014 the half that used to live on propose."
+            "is controlled — the half that used to live on propose."
           ],
           "signer": true
         },
@@ -155,6 +222,34 @@
         },
         {
           "name": "system_program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_policy_delay_decrease",
+      "discriminator": [
+        117,
+        215,
+        227,
+        135,
+        100,
+        10,
+        192,
+        215
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true
+        },
+        {
+          "name": "factory_config",
+          "writable": true
+        },
+        {
+          "name": "pending",
+          "writable": true
         }
       ],
       "args": []
@@ -276,6 +371,208 @@
       "args": []
     },
     {
+      "name": "accept_pool_escrow_policy",
+      "discriminator": [
+        66,
+        254,
+        138,
+        15,
+        113,
+        37,
+        247,
+        17
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "change_policy"
+        },
+        {
+          "name": "factory_authority",
+          "writable": true
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "escrow_asset_manager"
+        },
+        {
+          "name": "escrow_policy",
+          "writable": true
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "escrow_program"
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_pool_max_weight",
+      "docs": [
+        "Governance writes the proposed cap once the vault config cooldown has elapsed."
+      ],
+      "discriminator": [
+        102,
+        101,
+        220,
+        85,
+        103,
+        119,
+        99,
+        63
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pool",
+          "writable": true
+        },
+        {
+          "name": "pool_vault"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_pool_profile",
+      "docs": [
+        "Governance writes the proposed profile once the cooldown has elapsed.",
+        "Emits `PoolProfileUpdated` and, if the symbol changed, `PoolSymbolUpdated`."
+      ],
+      "discriminator": [
+        236,
+        51,
+        246,
+        164,
+        120,
+        169,
+        234,
+        92
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pool",
+          "writable": true
+        },
+        {
+          "name": "pool_vault"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_pool_redemption_estimate",
+      "discriminator": [
+        151,
+        221,
+        116,
+        248,
+        10,
+        136,
+        63,
+        62
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "change_policy"
+        },
+        {
+          "name": "pool",
+          "writable": true
+        },
+        {
+          "name": "pending",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_pool_risk_params",
+      "discriminator": [
+        25,
+        145,
+        45,
+        3,
+        224,
+        103,
+        50,
+        189
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "change_policy"
+        },
+        {
+          "name": "pool",
+          "writable": true
+        },
+        {
+          "name": "pool_vault"
+        },
+        {
+          "name": "token_custody"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "accept_portfolio_treasury",
       "docs": [
         "Anyone finishes a treasury rotation after the accountant cooldown."
@@ -310,6 +607,156 @@
         },
         {
           "name": "accountant_program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_rebalance_whitelist_config",
+      "discriminator": [
+        239,
+        148,
+        209,
+        115,
+        219,
+        73,
+        8,
+        132
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config",
+          "writable": true
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_service_role",
+      "discriminator": [
+        65,
+        101,
+        131,
+        228,
+        116,
+        8,
+        8,
+        184
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true
+        },
+        {
+          "name": "factory_config",
+          "writable": true
+        },
+        {
+          "name": "pending",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "role",
+          "type": {
+            "defined": {
+              "name": "ServiceRole"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "accept_share_metadata",
+      "docs": [
+        "Governance writes the proposed share metadata once the cooldown has elapsed."
+      ],
+      "discriminator": [
+        219,
+        20,
+        233,
+        82,
+        3,
+        252,
+        208,
+        166
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "factory_authority"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "stoken_config"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "metadata",
+          "writable": true
+        },
+        {
+          "name": "metadata_program"
+        },
+        {
+          "name": "stoken_program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_vault_profile",
+      "discriminator": [
+        150,
+        123,
+        34,
+        183,
+        45,
+        31,
+        16,
+        54
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config",
+          "writable": true
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
         }
       ],
       "args": []
@@ -554,6 +1001,41 @@
       ]
     },
     {
+      "name": "cancel_access_record",
+      "docs": [
+        "Governance or the guardian drops a proposed access-record grant."
+      ],
+      "discriminator": [
+        196,
+        246,
+        211,
+        93,
+        1,
+        123,
+        36,
+        113
+      ],
+      "accounts": [
+        {
+          "name": "canceller",
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "authority",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
       "name": "cancel_curator",
       "discriminator": [
         204,
@@ -573,6 +1055,88 @@
         {
           "name": "portfolio",
           "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_default_oracle",
+      "docs": [
+        "Governance or the guardian drops a proposed default oracle."
+      ],
+      "discriminator": [
+        170,
+        104,
+        225,
+        243,
+        118,
+        200,
+        17,
+        128
+      ],
+      "accounts": [
+        {
+          "name": "canceller",
+          "signer": true
+        },
+        {
+          "name": "factory_config",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_factory_change_delay",
+      "discriminator": [
+        101,
+        159,
+        175,
+        35,
+        108,
+        126,
+        157,
+        173
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "change_policy",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_governance",
+      "discriminator": [
+        186,
+        40,
+        186,
+        35,
+        87,
+        55,
+        222,
+        181
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config",
+          "writable": true
+        },
+        {
+          "name": "system_program"
         }
       ],
       "args": []
@@ -601,6 +1165,36 @@
         },
         {
           "name": "system_program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_policy_delay_decrease",
+      "docs": [
+        "Governance or the guardian drops a proposed decrease."
+      ],
+      "discriminator": [
+        245,
+        11,
+        214,
+        165,
+        51,
+        252,
+        130,
+        242
+      ],
+      "accounts": [
+        {
+          "name": "canceller",
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pending",
+          "writable": true
         }
       ],
       "args": []
@@ -646,6 +1240,221 @@
       "args": []
     },
     {
+      "name": "cancel_pool_change",
+      "docs": [
+        "ADR-0447: governance or the guardian drop a pending pool change."
+      ],
+      "discriminator": [
+        212,
+        231,
+        58,
+        227,
+        163,
+        49,
+        109,
+        177
+      ],
+      "accounts": [
+        {
+          "name": "canceller",
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "rent_receiver",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_pool_max_weight",
+      "docs": [
+        "Governance drops a proposed cap. The live cap stays."
+      ],
+      "discriminator": [
+        221,
+        3,
+        79,
+        109,
+        19,
+        16,
+        250,
+        248
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_pool_profile",
+      "docs": [
+        "Governance or the guardian drops a proposed profile."
+      ],
+      "discriminator": [
+        100,
+        3,
+        138,
+        26,
+        192,
+        67,
+        3,
+        139
+      ],
+      "accounts": [
+        {
+          "name": "canceller",
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_rebalance_whitelist_config",
+      "docs": [
+        "Governance or the guardian drops a proposed whitelist config."
+      ],
+      "discriminator": [
+        254,
+        140,
+        10,
+        240,
+        109,
+        63,
+        173,
+        197
+      ],
+      "accounts": [
+        {
+          "name": "canceller",
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_service_role",
+      "docs": [
+        "Governance, or the guardian for keeper/treasury changes, drops a",
+        "proposed replacement. The guardian cannot block its own rotation."
+      ],
+      "discriminator": [
+        153,
+        124,
+        141,
+        6,
+        18,
+        163,
+        111,
+        175
+      ],
+      "accounts": [
+        {
+          "name": "canceller",
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "role",
+          "type": {
+            "defined": {
+              "name": "ServiceRole"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel_share_metadata",
+      "docs": [
+        "Governance or the factory guardian drops a proposed share-metadata change."
+      ],
+      "discriminator": [
+        230,
+        43,
+        62,
+        172,
+        130,
+        250,
+        216,
+        154
+      ],
+      "accounts": [
+        {
+          "name": "canceller",
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "factory_authority"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "stoken_config"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "stoken_program"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "cancel_targets",
       "docs": [
         "Curator or guardian clears a pending change inside its notice window."
@@ -675,6 +1484,36 @@
         },
         {
           "name": "pending_targets_account",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_vault_profile",
+      "docs": [
+        "Governance or the guardian drops a proposed vault profile."
+      ],
+      "discriminator": [
+        20,
+        244,
+        120,
+        93,
+        206,
+        238,
+        226,
+        196
+      ],
+      "accounts": [
+        {
+          "name": "canceller",
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pending",
           "writable": true
         }
       ],
@@ -1132,7 +1971,7 @@
           "docs": [
             "The pool accountant's shares account.",
             "",
-            "Fees are zero here, so it should never hold a balance \u2014 but the core's",
+            "Fees are zero here, so it should never hold a balance — but the core's",
             "`deposit` reads it unconditionally, so a pool without one refuses every",
             "allocation (F12).",
             ""
@@ -1617,6 +2456,45 @@
       "args": []
     },
     {
+      "name": "init_factory_change_policy",
+      "docs": [
+        "ADR-0447: stored pool-change delay (no compiled floor)."
+      ],
+      "discriminator": [
+        176,
+        234,
+        199,
+        71,
+        250,
+        98,
+        81,
+        178
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "change_policy",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "change_delay_secs",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "init_pool_adapter_registry",
       "docs": [
         "Governance: init the pool escrow's AdapterRegistry (`factory_authority` signs)."
@@ -1669,7 +2547,7 @@
     {
       "name": "init_pool_escrow_token_account",
       "docs": [
-        "Creates a per-mint custody ATA on a pool's escrow. Governance only \u2014",
+        "Creates a per-mint custody ATA on a pool's escrow. Governance only —",
         "the escrow manager is `factory_authority`, so this is the only path."
       ],
       "discriminator": [
@@ -1969,7 +2847,7 @@
       "name": "pause_keeper_risk",
       "docs": [
         "Guardian or governance may set the keeper-risk pause. It blocks",
-        "deposits, allocation, unwinds and fees \u2014 never fulfilment or return."
+        "deposits, allocation, unwinds and fees — never fulfilment or return."
       ],
       "discriminator": [
         32,
@@ -2104,6 +2982,54 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "propose_access_record",
+      "docs": [
+        "Governance proposes an access-record grant for one key. Applies after",
+        "the factory cooldown via `accept_access_record`."
+      ],
+      "discriminator": [
+        246,
+        230,
+        57,
+        97,
+        77,
+        100,
+        42,
+        109
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "authority",
+          "type": "pubkey"
+        },
+        {
+          "name": "can_rebalance",
+          "type": "bool"
+        },
+        {
+          "name": "trusted_delay",
+          "type": "bool"
+        }
+      ]
     },
     {
       "name": "propose_core_admin",
@@ -2373,6 +3299,46 @@
       ]
     },
     {
+      "name": "propose_policy_delay_decrease",
+      "docs": [
+        "Governance proposes a lower `policy_delay_secs`. Applies after the",
+        "current delay via `accept_policy_delay_decrease`; raises stay immediate."
+      ],
+      "discriminator": [
+        225,
+        167,
+        118,
+        183,
+        38,
+        170,
+        113,
+        15
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "secs",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "propose_pool_adapter",
       "discriminator": [
         30,
@@ -2562,6 +3528,61 @@
       ]
     },
     {
+      "name": "propose_pool_escrow_policy",
+      "docs": [
+        "ADR-0447: propose a looser escrow policy (accept after the delay)."
+      ],
+      "discriminator": [
+        214,
+        6,
+        24,
+        139,
+        28,
+        38,
+        57,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "change_policy"
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "escrow_asset_manager"
+        },
+        {
+          "name": "escrow_policy"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "SetEscrowPolicyArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "propose_pool_escrow_processor",
       "discriminator": [
         204,
@@ -2600,6 +3621,355 @@
         {
           "name": "new_processor",
           "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "propose_pool_max_weight",
+      "docs": [
+        "Governance proposes a new `Pool.max_weight_bps`. The live cap is unchanged",
+        "until `accept_pool_max_weight`, after the pool vault's `config_cooldown_secs`."
+      ],
+      "discriminator": [
+        161,
+        128,
+        176,
+        120,
+        135,
+        253,
+        1,
+        27
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pool_vault"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "new_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "propose_pool_profile",
+      "docs": [
+        "Governance proposes a new pool profile (`symbol`, `liquidity_tier`,",
+        "`risk_tier`, `risk_disclosure_hash`). Applies after the pool vault's",
+        "`config_cooldown_secs` via `accept_pool_profile`; cancellable."
+      ],
+      "discriminator": [
+        106,
+        90,
+        113,
+        232,
+        250,
+        210,
+        175,
+        14
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pool_vault"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "PoolProfileArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "propose_pool_redemption_estimate",
+      "docs": [
+        "ADR-0447: propose a shorter redemption estimate (accept after the delay)."
+      ],
+      "discriminator": [
+        72,
+        236,
+        189,
+        206,
+        254,
+        252,
+        89,
+        212
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "change_policy"
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "new_secs",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "propose_pool_risk_params",
+      "docs": [
+        "ADR-0447: propose a looser loss cap / price age (accept after the delay)."
+      ],
+      "discriminator": [
+        103,
+        244,
+        135,
+        111,
+        176,
+        158,
+        188,
+        62
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "change_policy"
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "max_execution_loss_bps",
+          "type": "u16"
+        },
+        {
+          "name": "max_price_age_secs",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "propose_rebalance_whitelist_config",
+      "docs": [
+        "Governance proposes a rebalance-whitelist config that loosens the gate",
+        "(whitelist off, trusted notice on or shorter). Applies after",
+        "max(`policy_delay_secs`, 3600 s) via `accept_rebalance_whitelist_config`."
+      ],
+      "discriminator": [
+        159,
+        192,
+        90,
+        181,
+        213,
+        137,
+        64,
+        61
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "enabled",
+          "type": "bool"
+        },
+        {
+          "name": "trusted_min_rebalance_delay_secs",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "propose_service_role",
+      "docs": [
+        "Governance proposes a new keeper, guardian or treasury key. Applies after",
+        "max(`policy_delay_secs`, 3600 s) via `accept_service_role`."
+      ],
+      "discriminator": [
+        122,
+        34,
+        162,
+        54,
+        4,
+        7,
+        46,
+        161
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "role",
+          "type": {
+            "defined": {
+              "name": "ServiceRole"
+            }
+          }
+        },
+        {
+          "name": "new_key",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "propose_share_metadata",
+      "docs": [
+        "Governance proposes new share-token metadata (name, symbol, uri) for a",
+        "vault whose core admin is `factory_authority`. Applies after the vault's",
+        "`config_cooldown_secs` through `accept_share_metadata`. Only metadata",
+        "created mutable (opt-in marker at creation) can be accepted."
+      ],
+      "discriminator": [
+        126,
+        68,
+        159,
+        175,
+        20,
+        248,
+        148,
+        145
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "docs": [
+            "Signs and pays the core's pending account."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "factory_authority"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "stoken_config"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "stoken_program"
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "symbol",
+          "type": "string"
+        },
+        {
+          "name": "uri",
+          "type": "string"
         }
       ]
     },
@@ -2651,7 +4021,7 @@
           "docs": [
             "Present when this curator has an access record. Program id when absent.",
             "When creator and curator are the same key, pass this as absent and use",
-            "`creator_access_record` \u2014 both seeds are the same account."
+            "`creator_access_record` — both seeds are the same account."
           ],
           "optional": true
         }
@@ -2718,7 +4088,7 @@
           "docs": [
             "Present when this curator has an access record. Program id when absent.",
             "When creator and curator are the same key, pass this as absent and use",
-            "`creator_access_record` \u2014 both seeds are the same account."
+            "`creator_access_record` — both seeds are the same account."
           ],
           "optional": true
         }
@@ -2739,6 +4109,50 @@
               "defined": {
                 "name": "Target"
               }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "propose_vault_profile",
+      "docs": [
+        "Governance proposes the profile written into new vaults. Applies after",
+        "the factory cooldown via `accept_vault_profile`."
+      ],
+      "discriminator": [
+        52,
+        45,
+        224,
+        183,
+        191,
+        12,
+        25,
+        250
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "profile",
+          "type": {
+            "defined": {
+              "name": "CreationPolicyProfile"
             }
           }
         }
@@ -2941,7 +4355,7 @@
             "",
             "Boxed, like everything else here that is not a signer or a program.",
             "`VaultConfig`, `AssetManager` and `Pool` together are far past the 4KB",
-            "BPF stack frame, and the overflow does not appear at compile time \u2014 it",
+            "BPF stack frame, and the overflow does not appear at compile time — it",
             "appears on-chain as an access violation with no line number (F11)."
           ]
         },
@@ -3235,6 +4649,41 @@
         {
           "name": "trusted_delay",
           "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "set_factory_change_delay",
+      "docs": [
+        "Raising is instant; lowering is pending and waits the current delay."
+      ],
+      "discriminator": [
+        181,
+        234,
+        138,
+        21,
+        173,
+        248,
+        45,
+        107
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "factory_config"
+        },
+        {
+          "name": "change_policy",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "new_delay_secs",
+          "type": "u64"
         }
       ]
     },
@@ -4148,6 +5597,19 @@
       ]
     },
     {
+      "name": "FactoryChangePolicy",
+      "discriminator": [
+        189,
+        32,
+        93,
+        71,
+        26,
+        238,
+        152,
+        6
+      ]
+    },
+    {
       "name": "FactoryConfig",
       "discriminator": [
         29,
@@ -4158,6 +5620,32 @@
         128,
         67,
         26
+      ]
+    },
+    {
+      "name": "PendingPoolChange",
+      "discriminator": [
+        217,
+        15,
+        134,
+        167,
+        129,
+        145,
+        222,
+        148
+      ]
+    },
+    {
+      "name": "PendingPoolMaxWeight",
+      "discriminator": [
+        77,
+        61,
+        246,
+        241,
+        75,
+        236,
+        105,
+        208
       ]
     },
     {
@@ -4215,14 +5703,14 @@
     {
       "name": "VaultConfig",
       "discriminator": [
-        99,
-        86,
-        43,
-        216,
-        184,
-        102,
-        119,
-        77
+        234,
+        92,
+        195,
+        194,
+        144,
+        149,
+        79,
+        101
       ]
     },
     {
@@ -4282,6 +5770,38 @@
             "type": "bool"
           }
         ]
+      }
+    },
+    {
+      "docs": [
+        "An access-record grant (can_rebalance or trusted_delay turned on) was",
+        "proposed; applies at `effective_at`."
+      ],
+      "name": "AccessRecordProposed",
+      "type": {
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "can_rebalance",
+            "type": "bool"
+          },
+          {
+            "name": "trusted_delay",
+            "type": "bool"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ],
+        "kind": "struct"
       }
     },
     {
@@ -4556,7 +6076,7 @@
               "LAYOUT COUPLING (L-5): `huma_adapter::verify_escrow_caller` reads this",
               "field directly from account bytes `[8..16]` (immediately after the",
               "8-byte Anchor discriminator) to re-derive and authenticate the escrow",
-              "caller. `index` MUST remain the first field of this struct \u2014 reordering",
+              "caller. `index` MUST remain the first field of this struct — reordering",
               "it would silently break every adapter handshake."
             ],
             "type": "u64"
@@ -4877,7 +6397,7 @@
           {
             "name": "max_execution_loss_bps",
             "docs": [
-              "Catalogue `maxExecutionLossBps`. Must be \u2265 the profile downside cap (H-1)."
+              "Catalogue `maxExecutionLossBps`. Must be ≥ the profile downside cap (H-1)."
             ],
             "type": "u16"
           }
@@ -5040,7 +6560,7 @@
           {
             "name": "max_idle_buffer",
             "docs": [
-              "Becomes `max_total_idle` \u2014 undeployed cash only, not a TVL cap."
+              "Becomes `max_total_idle` — undeployed cash only, not a TVL cap."
             ],
             "type": "u64"
           },
@@ -5060,9 +6580,9 @@
       "docs": [
         "Append-only creation-policy tail on `FactoryConfig`.",
         "",
-        "Lives here \u2014 not inside `CreationPolicy` \u2014 because `policy` sits in the",
+        "Lives here — not inside `CreationPolicy` — because `policy` sits in the",
         "middle of the account. New fields must append so a NOW-era config still",
-        "deserializes (zeros \u2192 demo inherit)."
+        "deserializes (zeros → demo inherit)."
       ],
       "type": {
         "kind": "struct",
@@ -5215,7 +6735,7 @@
           {
             "name": "readiness_hash",
             "docs": [
-              "Digest written at probe time \u2014 must equal `params.custody_readiness_hash`."
+              "Digest written at probe time — must equal `params.custody_readiness_hash`."
             ],
             "type": {
               "array": [
@@ -5387,7 +6907,7 @@
           {
             "name": "allowed_output_mints",
             "docs": [
-              "Output mints a v2 swap/Kamino ix may credit (\u2264 4)."
+              "Output mints a v2 swap/Kamino ix may credit (≤ 4)."
             ],
             "type": {
               "vec": "pubkey"
@@ -5417,6 +6937,148 @@
           {
             "name": "bump",
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "EscrowPolicyFields",
+      "docs": [
+        "Escrow policy values a proposal carries (same fields as",
+        "`asset_manager_escrow::SetEscrowPolicyArgs`)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "enforce",
+            "type": "bool"
+          },
+          {
+            "name": "max_execution_loss_bps",
+            "type": "u16"
+          },
+          {
+            "name": "divest_allowance_bps",
+            "type": "u16"
+          },
+          {
+            "name": "stale_divest_allowance_bps",
+            "type": "u16"
+          },
+          {
+            "name": "mark_max_age_secs",
+            "type": "u64"
+          },
+          {
+            "name": "max_swaps_per_mark",
+            "type": "u8"
+          },
+          {
+            "name": "bootstrap_cap",
+            "type": "u64"
+          },
+          {
+            "name": "bootstrap_window_secs",
+            "type": "u64"
+          },
+          {
+            "name": "allowed_output_mints",
+            "type": {
+              "vec": "pubkey"
+            }
+          },
+          {
+            "name": "max_fee_bps",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "docs": [
+        "kind 0 = policy-delay decrease, 1 + role = service-role replacement."
+      ],
+      "name": "FactoryChangeCancelled",
+      "type": {
+        "fields": [
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "canceller",
+            "type": "pubkey"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "FactoryChangeDelayProposed",
+      "type": {
+        "fields": [
+          {
+            "name": "new_delay_secs",
+            "type": "u64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "FactoryChangeDelaySet",
+      "type": {
+        "fields": [
+          {
+            "name": "old",
+            "type": "u64"
+          },
+          {
+            "name": "new",
+            "type": "u64"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "FactoryChangePolicy",
+      "docs": [
+        "ADR-0447 stored delay for pool-setting widenings. Seeds `[b\"factory_change_policy\"]`.",
+        "Raising is instant; lowering is pending and waits the current delay."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "change_delay_secs",
+            "type": "u64"
+          },
+          {
+            "name": "pending_delay_secs",
+            "type": "u64"
+          },
+          {
+            "name": "pending_delay_at",
+            "type": "i64"
+          },
+          {
+            "name": "reserved",
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
           }
         ]
       }
@@ -5529,7 +7191,7 @@
           {
             "name": "profile",
             "docs": [
-              "I-1 / M-5. Absent on NOW-era accounts (read as zero \u2192 demo inherit)."
+              "I-1 / M-5. Absent on NOW-era accounts (read as zero → demo inherit)."
             ],
             "type": {
               "defined": {
@@ -5724,6 +7386,21 @@
           },
           {
             "name": "new",
+            "type": "pubkey"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "docs": [
+        "A pending governance rotation was dropped before it was accepted."
+      ],
+      "name": "GovernanceCancelled",
+      "type": {
+        "fields": [
+          {
+            "name": "cancelled",
             "type": "pubkey"
           }
         ],
@@ -6067,6 +7744,102 @@
       }
     },
     {
+      "name": "PendingPoolChange",
+      "docs": [
+        "ADR-0447 pending pool widening. Seeds `[b\"pending_pool_change\", pool, [kind]]`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "max_execution_loss_bps",
+            "type": "u16"
+          },
+          {
+            "name": "secs",
+            "docs": [
+              "`max_price_age_secs` (risk) or `redemption_estimate_secs` (redemption)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "escrow",
+            "type": {
+              "defined": {
+                "name": "EscrowPolicyFields"
+              }
+            }
+          },
+          {
+            "name": "base_hash",
+            "docs": [
+              "Hash of the values the proposal was made against."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PendingPoolMaxWeight",
+      "docs": [
+        "A proposed `Pool.max_weight_bps` that has not been accepted yet.",
+        "",
+        "Lives in its own account so a change of the cap does not resize `Pool`.",
+        "`active` is false on a fresh account and after cancel or accept."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_bps",
+            "type": "u16"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "active",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
       "name": "PendingPrice",
       "docs": [
         "Pending price update waiting for approval"
@@ -6391,6 +8164,50 @@
           {
             "name": "pending_at",
             "type": "i64"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "PolicyDelayDecreaseProposed",
+      "type": {
+        "fields": [
+          {
+            "name": "current_secs",
+            "type": "u64"
+          },
+          {
+            "name": "new_secs",
+            "type": "u64"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "docs": [
+        "`policy_delay_secs` moved: an immediate raise, a pre-launch set, or an",
+        "accepted decrease."
+      ],
+      "name": "PolicyDelayUpdated",
+      "type": {
+        "fields": [
+          {
+            "name": "old_secs",
+            "type": "u64"
+          },
+          {
+            "name": "new_secs",
+            "type": "u64"
           }
         ],
         "kind": "struct"
@@ -6836,6 +8653,69 @@
       }
     },
     {
+      "name": "PoolChangeAccepted",
+      "type": {
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "PoolChangeCancelled",
+      "type": {
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "by",
+            "type": "pubkey"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "docs": [
+        "ADR-0447: a pool-setting widening was proposed."
+      ],
+      "name": "PoolChangeProposed",
+      "type": {
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
       "name": "PoolClosed",
       "type": {
         "fields": [
@@ -7191,6 +9071,74 @@
       }
     },
     {
+      "name": "PoolMaxWeightCancelled",
+      "type": {
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_bps",
+            "type": "u16"
+          },
+          {
+            "name": "proposed_bps",
+            "type": "u16"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "PoolMaxWeightProposed",
+      "type": {
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_bps",
+            "type": "u16"
+          },
+          {
+            "name": "new_bps",
+            "type": "u16"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "PoolMaxWeightUpdated",
+      "type": {
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_bps",
+            "type": "u16"
+          },
+          {
+            "name": "new_bps",
+            "type": "u16"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
       "name": "PoolParams",
       "type": {
         "kind": "struct",
@@ -7279,6 +9227,138 @@
           {
             "name": "volatile",
             "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolProfileArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "symbol",
+            "type": "string"
+          },
+          {
+            "name": "liquidity_tier",
+            "type": "u8"
+          },
+          {
+            "name": "risk_tier",
+            "type": "u8"
+          },
+          {
+            "name": "risk_disclosure_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolProfileCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposed_symbol",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolProfileProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "symbol",
+            "type": "string"
+          },
+          {
+            "name": "liquidity_tier",
+            "type": "u8"
+          },
+          {
+            "name": "risk_tier",
+            "type": "u8"
+          },
+          {
+            "name": "risk_disclosure_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolProfileUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_liquidity_tier",
+            "type": "u8"
+          },
+          {
+            "name": "new_liquidity_tier",
+            "type": "u8"
+          },
+          {
+            "name": "old_risk_tier",
+            "type": "u8"
+          },
+          {
+            "name": "new_risk_tier",
+            "type": "u8"
+          },
+          {
+            "name": "old_risk_disclosure_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "new_risk_disclosure_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           }
         ]
       }
@@ -7435,6 +9515,26 @@
           }
         ],
         "kind": "struct"
+      }
+    },
+    {
+      "name": "PoolSymbolUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_symbol",
+            "type": "string"
+          },
+          {
+            "name": "new_symbol",
+            "type": "string"
+          }
+        ]
       }
     },
     {
@@ -7673,7 +9773,7 @@
       "docs": [
         "Create-time snapshot. `idle_target_bps` and `drift_band_bps` never change",
         "after this. `targets` is the committed set on the inline path; it is empty",
-        "on a paged draft \u2014 the last `create_portfolio_page` then emits",
+        "on a paged draft — the last `create_portfolio_page` then emits",
         "`TargetsApplied` with the full set so drift is event-derivable either way."
       ],
       "name": "PortfolioCreated",
@@ -7986,6 +10086,34 @@
       }
     },
     {
+      "docs": [
+        "A rebalance-whitelist config that loosens (whitelist off, or a shorter",
+        "trusted notice) was proposed; applies at `effective_at`."
+      ],
+      "name": "RebalanceWhitelistConfigProposed",
+      "type": {
+        "fields": [
+          {
+            "name": "enabled",
+            "type": "bool"
+          },
+          {
+            "name": "trusted_min_rebalance_delay_secs",
+            "type": "u64"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
       "name": "RebalanceWhitelistConfigSet",
       "type": {
         "fields": [
@@ -8056,6 +10184,34 @@
             "name": "Treasury"
           }
         ]
+      }
+    },
+    {
+      "name": "ServiceRoleProposed",
+      "type": {
+        "fields": [
+          {
+            "name": "role",
+            "type": {
+              "defined": {
+                "name": "ServiceRole"
+              }
+            }
+          },
+          {
+            "name": "new_key",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ],
+        "kind": "struct"
       }
     },
     {
@@ -8419,13 +10575,6 @@
             "type": "u64"
           },
           {
-            "name": "next_withdrawal_id",
-            "docs": [
-              "Storage for withdrawal sequence counter"
-            ],
-            "type": "u64"
-          },
-          {
             "name": "downside_cap_bps",
             "docs": [
               "Withdrawal lifecycle parameters",
@@ -8650,6 +10799,33 @@
             }
           }
         ]
+      }
+    },
+    {
+      "docs": [
+        "A new-vault profile was proposed; applies at `effective_at`."
+      ],
+      "name": "VaultProfileProposed",
+      "type": {
+        "fields": [
+          {
+            "name": "profile",
+            "type": {
+              "defined": {
+                "name": "CreationPolicyProfile"
+              }
+            }
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ],
+        "kind": "struct"
       }
     },
     {
@@ -8997,6 +11173,19 @@
   "events": [
     {
       "discriminator": [
+        52,
+        38,
+        1,
+        232,
+        167,
+        254,
+        4,
+        92
+      ],
+      "name": "AccessRecordProposed"
+    },
+    {
+      "discriminator": [
         116,
         120,
         63,
@@ -9153,6 +11342,45 @@
     },
     {
       "discriminator": [
+        168,
+        124,
+        213,
+        162,
+        47,
+        211,
+        62,
+        70
+      ],
+      "name": "FactoryChangeCancelled"
+    },
+    {
+      "discriminator": [
+        68,
+        12,
+        77,
+        215,
+        63,
+        17,
+        69,
+        27
+      ],
+      "name": "FactoryChangeDelayProposed"
+    },
+    {
+      "discriminator": [
+        104,
+        0,
+        184,
+        179,
+        85,
+        3,
+        12,
+        104
+      ],
+      "name": "FactoryChangeDelaySet"
+    },
+    {
+      "discriminator": [
         20,
         86,
         103,
@@ -9215,6 +11443,19 @@
         89
       ],
       "name": "GovernanceAccepted"
+    },
+    {
+      "discriminator": [
+        166,
+        228,
+        68,
+        152,
+        128,
+        131,
+        169,
+        160
+      ],
+      "name": "GovernanceCancelled"
     },
     {
       "discriminator": [
@@ -9293,6 +11534,32 @@
         237
       ],
       "name": "PolicyCancelled"
+    },
+    {
+      "discriminator": [
+        95,
+        184,
+        223,
+        238,
+        248,
+        54,
+        87,
+        218
+      ],
+      "name": "PolicyDelayDecreaseProposed"
+    },
+    {
+      "discriminator": [
+        32,
+        5,
+        39,
+        172,
+        54,
+        208,
+        145,
+        113
+      ],
+      "name": "PolicyDelayUpdated"
     },
     {
       "discriminator": [
@@ -9475,6 +11742,45 @@
         98
       ],
       "name": "PoolCctpDestinationRemoved"
+    },
+    {
+      "discriminator": [
+        65,
+        248,
+        151,
+        191,
+        228,
+        222,
+        41,
+        195
+      ],
+      "name": "PoolChangeAccepted"
+    },
+    {
+      "discriminator": [
+        121,
+        31,
+        251,
+        80,
+        114,
+        249,
+        232,
+        36
+      ],
+      "name": "PoolChangeCancelled"
+    },
+    {
+      "discriminator": [
+        233,
+        193,
+        43,
+        86,
+        130,
+        185,
+        101,
+        139
+      ],
+      "name": "PoolChangeProposed"
     },
     {
       "discriminator": [
@@ -9699,6 +12005,84 @@
     },
     {
       "discriminator": [
+        222,
+        151,
+        216,
+        20,
+        77,
+        136,
+        60,
+        159
+      ],
+      "name": "PoolMaxWeightCancelled"
+    },
+    {
+      "discriminator": [
+        166,
+        164,
+        140,
+        138,
+        128,
+        38,
+        93,
+        216
+      ],
+      "name": "PoolMaxWeightProposed"
+    },
+    {
+      "discriminator": [
+        14,
+        59,
+        27,
+        153,
+        86,
+        115,
+        205,
+        8
+      ],
+      "name": "PoolMaxWeightUpdated"
+    },
+    {
+      "discriminator": [
+        130,
+        217,
+        103,
+        252,
+        231,
+        50,
+        246,
+        83
+      ],
+      "name": "PoolProfileCancelled"
+    },
+    {
+      "discriminator": [
+        0,
+        48,
+        7,
+        37,
+        193,
+        33,
+        215,
+        217
+      ],
+      "name": "PoolProfileProposed"
+    },
+    {
+      "discriminator": [
+        71,
+        16,
+        105,
+        172,
+        202,
+        96,
+        92,
+        224
+      ],
+      "name": "PoolProfileUpdated"
+    },
+    {
+      "discriminator": [
         41,
         184,
         240,
@@ -9761,6 +12145,19 @@
         188
       ],
       "name": "PoolStatusChanged"
+    },
+    {
+      "discriminator": [
+        78,
+        7,
+        17,
+        220,
+        188,
+        151,
+        91,
+        183
+      ],
+      "name": "PoolSymbolUpdated"
     },
     {
       "discriminator": [
@@ -9881,6 +12278,19 @@
     },
     {
       "discriminator": [
+        103,
+        208,
+        182,
+        128,
+        30,
+        121,
+        66,
+        221
+      ],
+      "name": "RebalanceWhitelistConfigProposed"
+    },
+    {
+      "discriminator": [
         120,
         98,
         233,
@@ -9917,6 +12327,19 @@
         60
       ],
       "name": "RoyaltyBoundsSet"
+    },
+    {
+      "discriminator": [
+        66,
+        32,
+        136,
+        92,
+        109,
+        170,
+        118,
+        60
+      ],
+      "name": "ServiceRoleProposed"
     },
     {
       "discriminator": [
@@ -9969,6 +12392,19 @@
         116
       ],
       "name": "TargetsProposed"
+    },
+    {
+      "discriminator": [
+        8,
+        92,
+        233,
+        122,
+        86,
+        75,
+        146,
+        225
+      ],
+      "name": "VaultProfileProposed"
     },
     {
       "discriminator": [
@@ -10319,6 +12755,86 @@
       "code": 6066,
       "name": "RebalanceNotAuthorized",
       "msg": "Rebalance is limited to an authorized creator or curator"
+    },
+    {
+      "code": 6067,
+      "name": "MaxWeightOutOfRange",
+      "msg": "Pool max weight must be within 1..=10000 bps"
+    },
+    {
+      "code": 6068,
+      "name": "MaxWeightUnchanged",
+      "msg": "Pool max weight is already that value"
+    },
+    {
+      "code": 6069,
+      "name": "MaxWeightChangePending",
+      "msg": "A pool max-weight change is already pending"
+    },
+    {
+      "code": 6070,
+      "name": "NoMaxWeightChangePending",
+      "msg": "No pool max-weight change is pending"
+    },
+    {
+      "code": 6071,
+      "name": "MaxWeightChangeNotDue",
+      "msg": "Pool max-weight change is not yet due"
+    },
+    {
+      "code": 6072,
+      "name": "PoolVaultMismatch",
+      "msg": "Pool vault does not match the pool record"
+    },
+    {
+      "code": 6073,
+      "name": "PoolProfileUnchanged",
+      "msg": "Pool profile is already those values"
+    },
+    {
+      "code": 6074,
+      "name": "PoolProfileChangePending",
+      "msg": "A pool profile change is already pending"
+    },
+    {
+      "code": 6075,
+      "name": "NoPoolProfileChangePending",
+      "msg": "No pool profile change is pending"
+    },
+    {
+      "code": 6076,
+      "name": "PoolProfileChangeNotDue",
+      "msg": "Pool profile change is not yet due"
+    },
+    {
+      "code": 6077,
+      "name": "CrossChainTierImmutable",
+      "msg": "A pool cannot move into or out of the cross-chain liquidity tier"
+    },
+    {
+      "code": 6078,
+      "name": "ChangeNeedsDelay",
+      "msg": "After the first pool this change needs propose, cooldown and accept"
+    },
+    {
+      "code": 6079,
+      "name": "NoFactoryChangePending",
+      "msg": "No factory change of this kind is pending"
+    },
+    {
+      "code": 6080,
+      "name": "FactoryChangeNotDue",
+      "msg": "Factory change is not yet due"
+    },
+    {
+      "code": 6081,
+      "name": "WideningNeedsProposal",
+      "msg": "This change widens a pool setting: propose it and accept after the delay"
+    },
+    {
+      "code": 6082,
+      "name": "StalePoolChange",
+      "msg": "The pool setting changed since the proposal; propose again"
     }
   ]
 }

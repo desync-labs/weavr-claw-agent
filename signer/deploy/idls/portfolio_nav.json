@@ -64,10 +64,208 @@
       "args": []
     },
     {
+      "name": "accept_jump_limits",
+      "discriminator": [
+        18,
+        21,
+        3,
+        53,
+        32,
+        122,
+        239,
+        162
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "signer",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_nav_change_delay",
+      "discriminator": [
+        118,
+        167,
+        46,
+        83,
+        46,
+        40,
+        104,
+        158
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "signer",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_nav_guardian",
+      "discriminator": [
+        161,
+        139,
+        227,
+        44,
+        242,
+        115,
+        224,
+        15
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "signer",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_pool_feed",
+      "discriminator": [
+        168,
+        128,
+        68,
+        253,
+        191,
+        237,
+        130,
+        46
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "policy"
+        },
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pool_feed",
+          "writable": true
+        },
+        {
+          "name": "pending",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_pool_feed_guards",
+      "discriminator": [
+        236,
+        119,
+        227,
+        77,
+        78,
+        47,
+        250,
+        146
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "policy"
+        },
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pool_feed",
+          "writable": true
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_price_source",
+      "discriminator": [
+        30,
+        64,
+        247,
+        126,
+        17,
+        141,
+        145,
+        176
+      ],
+      "accounts": [
+        {
+          "name": "nav_config",
+          "writable": true
+        },
+        {
+          "name": "policy"
+        },
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "price_source_program"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "accept_vault_role",
       "docs": [
         "Incoming-program consent for vault oracle role (B.7 step 4).",
-        "Ops: `stoken::propose_roles(oracle \u2192 nav_authority)` is a human",
+        "Ops: `stoken::propose_roles(oracle → nav_authority)` is a human",
         "governance batch; this ix only claims. Do not run live rotations here."
       ],
       "discriminator": [
@@ -107,6 +305,149 @@
       ]
     },
     {
+      "name": "cancel_governance",
+      "discriminator": [
+        186,
+        40,
+        186,
+        35,
+        87,
+        55,
+        222,
+        181
+      ],
+      "accounts": [
+        {
+          "name": "nav_config",
+          "writable": true
+        },
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_nav_change",
+      "docs": [
+        "Governance or guardian drop a pending pool-guard, feed-map or",
+        "price-source proposal; rent returns to governance."
+      ],
+      "discriminator": [
+        34,
+        5,
+        82,
+        134,
+        94,
+        83,
+        79,
+        19
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "policy"
+        },
+        {
+          "name": "canceller",
+          "signer": true
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "rent_receiver",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_nav_policy_change",
+      "docs": [
+        "Governance or guardian drop every pending policy change."
+      ],
+      "discriminator": [
+        33,
+        38,
+        24,
+        188,
+        216,
+        61,
+        162,
+        153
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "signer",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "close_mark_jump",
+      "docs": [
+        "Governance or guardian close an open window at once."
+      ],
+      "discriminator": [
+        145,
+        211,
+        164,
+        254,
+        205,
+        134,
+        23,
+        243
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "policy"
+        },
+        {
+          "name": "signer",
+          "docs": [
+            "Governance opens; governance or guardian close (checked in handlers)."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pool_feed",
+          "writable": true
+        },
+        {
+          "name": "pool_jump",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "close_nav_scratch",
       "docs": [
         "Governance or the crank payer closes a leftover `nav_scratch` PDA."
@@ -144,7 +485,7 @@
       "name": "close_pool_feed",
       "docs": [
         "Close a pool feed PDA and return rent to governance. The factory `Pool`",
-        "must already be Halted \u2014 closing a live feed would un-mark a still-traded",
+        "must already be Halted — closing a live feed would un-mark a still-traded",
         "pool."
       ],
       "discriminator": [
@@ -216,7 +557,7 @@
         {
           "name": "custodian",
           "docs": [
-            "The portfolio vault's custodian \u2014 the allocator PDA recorded as",
+            "The portfolio vault's custodian — the allocator PDA recorded as",
             "`vault_config.asset_manager`. Bound here so a permissionless caller",
             "cannot pass a custodian they control and have the crank value",
             "attacker-owned zero-balance accounts as portfolio custody. The per-leg",
@@ -261,7 +602,7 @@
     {
       "name": "crank_pool",
       "docs": [
-        "Permissionless pool crank: Pyth \u00d7 escrow balances, then `stoken::update_price`",
+        "Permissionless pool crank: Pyth × escrow balances, then `stoken::update_price`",
         "as `nav_authority`. Inside cooldown: no CPI (`CrankPoolNoop` / `CrankPoolHeldCooldown`)."
       ],
       "discriminator": [
@@ -286,7 +627,7 @@
           "docs": [
             "Factory `Pool` (owner = the pinned factory, `composable_portfolios_state::ID`).",
             "Binds this crank to the vault/mint the feed-map seed actually belongs to",
-            "\u2014 not an unbound pubkey."
+            "— not an unbound pubkey."
           ]
         },
         {
@@ -305,7 +646,7 @@
         {
           "name": "price_update",
           "docs": [
-            "\u2014 rec2 by default (SDK Owner is rec5), or the governance-set adapter."
+            "— rec2 by default (SDK Owner is rec5), or the governance-set adapter."
           ]
         },
         {
@@ -334,9 +675,9 @@
       "docs": [
         "H-5 Layer C. Reads `external_assets_usd` from the adapter feed derived",
         "from `pool` (posted through `put_price_guarded`), adds escrow USDC,",
-        "applies Layer B / A\u2032, CPIs `update_price` as `nav_authority`.",
+        "applies Layer B / A′, CPIs `update_price` as `nav_authority`.",
         "",
-        "Ops: `propose_roles(oracle \u2192 nav_authority)` on ETH vaults is a human",
+        "Ops: `propose_roles(oracle → nav_authority)` on ETH vaults is a human",
         "governance batch. Do not run live rotations from this program."
       ],
       "discriminator": [
@@ -393,6 +734,54 @@
       "args": []
     },
     {
+      "name": "init_nav_policy",
+      "discriminator": [
+        72,
+        21,
+        70,
+        163,
+        24,
+        121,
+        130,
+        133
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "guardian",
+          "type": "pubkey"
+        },
+        {
+          "name": "change_delay_secs",
+          "type": "u64"
+        },
+        {
+          "name": "jump_window_max_secs",
+          "type": "u64"
+        },
+        {
+          "name": "jump_spacing_secs",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "initialize",
       "docs": [
         "Creates `NavConfig` and the system-owned `nav_authority` PDA."
@@ -442,6 +831,59 @@
         {
           "name": "governance",
           "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "open_mark_jump",
+      "docs": [
+        "Bounded hold-release window: `until <= now + jump_window_max_secs`,",
+        "at most one window per pool per `jump_spacing_secs`. Governance only."
+      ],
+      "discriminator": [
+        12,
+        63,
+        56,
+        236,
+        226,
+        19,
+        115,
+        1
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "policy"
+        },
+        {
+          "name": "signer",
+          "docs": [
+            "Governance opens; governance or guardian close (checked in handlers)."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pool_feed",
+          "writable": true
+        },
+        {
+          "name": "pool_jump",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "until",
+          "type": "i64"
         }
       ]
     },
@@ -515,6 +957,218 @@
       ]
     },
     {
+      "name": "propose_nav_guardian",
+      "discriminator": [
+        209,
+        23,
+        156,
+        67,
+        130,
+        64,
+        222,
+        139
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "signer",
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "new_guardian",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "propose_pool_feed",
+      "discriminator": [
+        43,
+        160,
+        253,
+        216,
+        90,
+        253,
+        193,
+        59
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "policy"
+        },
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pool_feed"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "pyth_feed_id",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "rr_feed_id",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "kamino_vault",
+          "type": "pubkey"
+        },
+        {
+          "name": "kamino_underlying_decimals",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "propose_pool_feed_guards",
+      "discriminator": [
+        187,
+        26,
+        138,
+        69,
+        33,
+        249,
+        255,
+        65
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "policy"
+        },
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pool_feed"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "ratio_source",
+          "type": {
+            "option": {
+              "defined": {
+                "name": "RatioSource"
+              }
+            }
+          }
+        },
+        {
+          "name": "ratio_agree_bps",
+          "type": "u16"
+        },
+        {
+          "name": "max_mark_step_bps",
+          "type": "u16"
+        },
+        {
+          "name": "step_window_secs",
+          "type": "u64"
+        },
+        {
+          "name": "max_catchup_bps",
+          "type": "u16"
+        },
+        {
+          "name": "hold_above_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "propose_price_source",
+      "discriminator": [
+        119,
+        206,
+        162,
+        3,
+        47,
+        14,
+        87,
+        84
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "policy"
+        },
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "price_source_program"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "new_source",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
       "name": "raise_governance_rotation_delay",
       "discriminator": [
         131,
@@ -538,6 +1192,77 @@
         },
         {
           "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "new_delay_secs",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "set_jump_limits",
+      "docs": [
+        "Shorter windows / longer spacing land at once; anything looser waits."
+      ],
+      "discriminator": [
+        91,
+        88,
+        87,
+        148,
+        105,
+        205,
+        186,
+        110
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "signer",
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "window_max_secs",
+          "type": "u64"
+        },
+        {
+          "name": "spacing_secs",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "set_nav_change_delay",
+      "discriminator": [
+        236,
+        247,
+        17,
+        110,
+        62,
+        242,
+        204,
+        71
+      ],
+      "accounts": [
+        {
+          "name": "nav_config"
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "signer",
+          "signer": true
         }
       ],
       "args": [
@@ -688,7 +1413,7 @@
         "Point every PriceUpdate owner check at `new_source`. Passing rec2",
         "explicitly goes back to the real receiver; the default pubkey is",
         "refused (default-in-state already means rec2). `price_source_program`",
-        "must be the named program and executable \u2014 a typo'd or non-program",
+        "must be the named program and executable — a typo'd or non-program",
         "source would brick every crank. Reallocs a pre-upgrade config to the",
         "current length, rent topped up by governance."
       ],
@@ -761,6 +1486,19 @@
       ]
     },
     {
+      "name": "NavPolicy",
+      "discriminator": [
+        244,
+        152,
+        86,
+        206,
+        137,
+        157,
+        226,
+        50
+      ]
+    },
+    {
       "name": "NavScratch",
       "discriminator": [
         13,
@@ -800,6 +1538,45 @@
       ]
     },
     {
+      "name": "PoolFeedMapPending",
+      "discriminator": [
+        17,
+        62,
+        118,
+        93,
+        235,
+        2,
+        28,
+        69
+      ]
+    },
+    {
+      "name": "PoolGuardPending",
+      "discriminator": [
+        28,
+        14,
+        106,
+        207,
+        212,
+        204,
+        136,
+        184
+      ]
+    },
+    {
+      "name": "PoolJump",
+      "discriminator": [
+        174,
+        219,
+        165,
+        228,
+        55,
+        81,
+        246,
+        216
+      ]
+    },
+    {
       "name": "Portfolio",
       "discriminator": [
         94,
@@ -826,16 +1603,29 @@
       ]
     },
     {
+      "name": "PriceSourcePending",
+      "discriminator": [
+        252,
+        182,
+        230,
+        98,
+        71,
+        46,
+        107,
+        161
+      ]
+    },
+    {
       "name": "VaultConfig",
       "discriminator": [
-        99,
-        86,
-        43,
-        216,
-        184,
-        102,
-        119,
-        77
+        234,
+        92,
+        195,
+        194,
+        144,
+        149,
+        79,
+        101
       ]
     }
   ],
@@ -1052,6 +1842,21 @@
       }
     },
     {
+      "docs": [
+        "A pending governance rotation was dropped before it was accepted."
+      ],
+      "name": "GovernanceCancelled",
+      "type": {
+        "fields": [
+          {
+            "name": "cancelled",
+            "type": "pubkey"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
       "name": "GovernanceProposed",
       "type": {
         "fields": [
@@ -1073,6 +1878,70 @@
     },
     {
       "name": "GovernanceRotationDelayRaised",
+      "type": {
+        "fields": [
+          {
+            "name": "old",
+            "type": "u64"
+          },
+          {
+            "name": "new",
+            "type": "u64"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "JumpLimitsSet",
+      "type": {
+        "fields": [
+          {
+            "name": "window_max_secs",
+            "type": "u64"
+          },
+          {
+            "name": "spacing_secs",
+            "type": "u64"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "MarkJumpWindowClosed",
+      "type": {
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "by",
+            "type": "pubkey"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "MarkJumpWindowOpened",
+      "type": {
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "until",
+            "type": "i64"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "NavChangeDelaySet",
       "type": {
         "fields": [
           {
@@ -1192,6 +2061,22 @@
       }
     },
     {
+      "name": "NavGuardianSet",
+      "type": {
+        "fields": [
+          {
+            "name": "old",
+            "type": "pubkey"
+          },
+          {
+            "name": "new",
+            "type": "pubkey"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
       "name": "NavInitialized",
       "type": {
         "fields": [
@@ -1202,6 +2087,135 @@
           {
             "name": "underlying_mint",
             "type": "pubkey"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "NavPolicy",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "guardian",
+            "docs": [
+              "Cancel and close a jump window only. Never widens."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "change_delay_secs",
+            "type": "u64"
+          },
+          {
+            "name": "pending_delay_secs",
+            "type": "u64"
+          },
+          {
+            "name": "pending_delay_at",
+            "type": "i64"
+          },
+          {
+            "name": "pending_guardian",
+            "type": "pubkey"
+          },
+          {
+            "name": "pending_guardian_at",
+            "type": "i64"
+          },
+          {
+            "name": "jump_window_max_secs",
+            "docs": [
+              "Longest window `open_mark_jump` may open, from now."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "jump_spacing_secs",
+            "docs": [
+              "Least time between two windows on one pool."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "pending_jump_window_max_secs",
+            "type": "u64"
+          },
+          {
+            "name": "pending_jump_spacing_secs",
+            "type": "u64"
+          },
+          {
+            "name": "pending_jump_at",
+            "type": "i64"
+          },
+          {
+            "name": "reserved",
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "NavPolicyChangeCancelled",
+      "type": {
+        "fields": [
+          {
+            "name": "by",
+            "type": "pubkey"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "NavPolicyChangeProposed",
+      "type": {
+        "fields": [
+          {
+            "docs": [
+              "0 delay, 1 guardian, 2 jump limits."
+            ],
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "NavPolicyInitialized",
+      "type": {
+        "fields": [
+          {
+            "name": "guardian",
+            "type": "pubkey"
+          },
+          {
+            "name": "change_delay_secs",
+            "type": "u64"
+          },
+          {
+            "name": "jump_window_max_secs",
+            "type": "u64"
+          },
+          {
+            "name": "jump_spacing_secs",
+            "type": "u64"
           }
         ],
         "kind": "struct"
@@ -1911,6 +2925,65 @@
       }
     },
     {
+      "name": "PoolFeedMapPending",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "pyth_feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "rr_feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "kamino_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "kamino_underlying_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "base_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
       "name": "PoolFeedSet",
       "type": {
         "fields": [
@@ -1942,6 +3015,93 @@
           }
         ],
         "kind": "struct"
+      }
+    },
+    {
+      "name": "PoolGuardPending",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "ratio_source",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "RatioSource"
+                }
+              }
+            }
+          },
+          {
+            "name": "ratio_agree_bps",
+            "type": "u16"
+          },
+          {
+            "name": "max_mark_step_bps",
+            "type": "u16"
+          },
+          {
+            "name": "step_window_secs",
+            "type": "u64"
+          },
+          {
+            "name": "max_catchup_bps",
+            "type": "u16"
+          },
+          {
+            "name": "hold_above_bps",
+            "type": "u16"
+          },
+          {
+            "name": "base_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolJump",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "last_opened_at",
+            "type": "i64"
+          },
+          {
+            "name": "last_until",
+            "type": "i64"
+          }
+        ]
       }
     },
     {
@@ -2141,6 +3301,93 @@
                 }
               }
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PriceChangeAccepted",
+      "type": {
+        "fields": [
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "PriceChangeCancelled",
+      "type": {
+        "fields": [
+          {
+            "name": "pending",
+            "type": "pubkey"
+          },
+          {
+            "name": "by",
+            "type": "pubkey"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "PriceChangeProposed",
+      "type": {
+        "fields": [
+          {
+            "docs": [
+              "0 pool guards, 1 feed map, 2 price source."
+            ],
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "widens",
+            "type": "bool"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "PriceSourcePending",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "new_source",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
           }
         ]
       }
@@ -2383,13 +3630,6 @@
             "name": "price_acceptance_cooldown_secs",
             "docs": [
               "Cooldown period in seconds after which anyone can accept pending price"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "next_withdrawal_id",
-            "docs": [
-              "Storage for withdrawal sequence counter"
             ],
             "type": "u64"
           },
@@ -2742,6 +3982,19 @@
     },
     {
       "discriminator": [
+        166,
+        228,
+        68,
+        152,
+        128,
+        131,
+        169,
+        160
+      ],
+      "name": "GovernanceCancelled"
+    },
+    {
+      "discriminator": [
         159,
         228,
         224,
@@ -2768,6 +4021,58 @@
     },
     {
       "discriminator": [
+        216,
+        89,
+        74,
+        188,
+        6,
+        226,
+        233,
+        210
+      ],
+      "name": "JumpLimitsSet"
+    },
+    {
+      "discriminator": [
+        174,
+        199,
+        112,
+        110,
+        53,
+        78,
+        208,
+        120
+      ],
+      "name": "MarkJumpWindowClosed"
+    },
+    {
+      "discriminator": [
+        228,
+        244,
+        54,
+        50,
+        205,
+        202,
+        46,
+        197
+      ],
+      "name": "MarkJumpWindowOpened"
+    },
+    {
+      "discriminator": [
+        32,
+        87,
+        55,
+        93,
+        35,
+        57,
+        141,
+        162
+      ],
+      "name": "NavChangeDelaySet"
+    },
+    {
+      "discriminator": [
         48,
         41,
         252,
@@ -2781,6 +4086,19 @@
     },
     {
       "discriminator": [
+        205,
+        139,
+        167,
+        3,
+        137,
+        108,
+        70,
+        19
+      ],
+      "name": "NavGuardianSet"
+    },
+    {
+      "discriminator": [
         14,
         196,
         163,
@@ -2791,6 +4109,45 @@
         186
       ],
       "name": "NavInitialized"
+    },
+    {
+      "discriminator": [
+        151,
+        218,
+        222,
+        5,
+        131,
+        253,
+        183,
+        164
+      ],
+      "name": "NavPolicyChangeCancelled"
+    },
+    {
+      "discriminator": [
+        70,
+        11,
+        234,
+        185,
+        145,
+        30,
+        190,
+        161
+      ],
+      "name": "NavPolicyChangeProposed"
+    },
+    {
+      "discriminator": [
+        89,
+        31,
+        223,
+        130,
+        187,
+        8,
+        217,
+        8
+      ],
+      "name": "NavPolicyInitialized"
     },
     {
       "discriminator": [
@@ -2843,6 +4200,45 @@
         88
       ],
       "name": "PoolFeedSet"
+    },
+    {
+      "discriminator": [
+        65,
+        104,
+        143,
+        225,
+        51,
+        44,
+        243,
+        239
+      ],
+      "name": "PriceChangeAccepted"
+    },
+    {
+      "discriminator": [
+        247,
+        58,
+        63,
+        217,
+        230,
+        96,
+        157,
+        148
+      ],
+      "name": "PriceChangeCancelled"
+    },
+    {
+      "discriminator": [
+        173,
+        154,
+        226,
+        221,
+        232,
+        78,
+        192,
+        33
+      ],
+      "name": "PriceChangeProposed"
     },
     {
       "discriminator": [
@@ -2988,6 +4384,41 @@
       "code": 6025,
       "name": "RatioSourceInvalid",
       "msg": "ratio_source is set but the reference account is missing or unreadable"
+    },
+    {
+      "code": 6026,
+      "name": "WideningNeedsProposal",
+      "msg": "This change widens the price path: propose it and accept after the delay"
+    },
+    {
+      "code": 6027,
+      "name": "UseOpenMarkJump",
+      "msg": "A hold-release window opens only through open_mark_jump"
+    },
+    {
+      "code": 6028,
+      "name": "NoPendingChange",
+      "msg": "No pending change"
+    },
+    {
+      "code": 6029,
+      "name": "ChangeNotDue",
+      "msg": "The change delay has not elapsed"
+    },
+    {
+      "code": 6030,
+      "name": "StaleProposal",
+      "msg": "The config changed since the proposal; propose again"
+    },
+    {
+      "code": 6031,
+      "name": "JumpWindowTooLong",
+      "msg": "The jump window is longer than jump_window_max_secs"
+    },
+    {
+      "code": 6032,
+      "name": "JumpTooSoon",
+      "msg": "A jump window was opened on this pool less than jump_spacing_secs ago"
     }
   ]
 }

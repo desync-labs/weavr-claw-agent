@@ -20,7 +20,7 @@ import { createHash } from 'node:crypto';
 import anchor from '@coral-xyz/anchor';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { withRpcRetry } from './confirm.js';
-import { observeRpc } from './metrics.js';
+import { countedFetch, observeRpc } from './metrics.js';
 import { configuredMaxRps, rateLimitedFetch, rateLimiter } from './rateLimit.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -79,6 +79,7 @@ const FACTORY_EVENT_NAMES = Object.freeze([
   'PoolAdapterDisabled', 'PoolAdapterEnabled', 'PoolAdapterClosed', 'PoolAdapterCancelled',
   'PoolAdapterCooldownProposed', 'PoolAdapterCooldownAccepted', 'PoolInflightCleared',
   'AccessRecordUpdated', 'RebalanceWhitelistConfigSet',
+  'PoolMaxWeightProposed', 'PoolMaxWeightUpdated', 'PoolMaxWeightCancelled',
 ]);
 
 function synthesiseEvents(idl) {
@@ -109,6 +110,69 @@ function coderFor(program) {
     coders.set(program, new anchor.BorshAccountsCoder(idlFor(program)));
   }
   return coders.get(program);
+}
+
+/**
+ * stoken `VaultConfig` comes in two layouts while `migrate_vault` runs (ADR in
+ * core docs/MIGRATION_GUIDE.md): the legacy one carries the retired
+ * `next_withdrawal_id` u64 after `price_acceptance_cooldown_secs` under the
+ * `account:VaultConfig` discriminator; the current one drops it and is tagged
+ * `stoken:VaultConfig`. Whichever layout the IDL describes, the other is
+ * derived from it, and `decode` picks by the account's discriminator. The
+ * counter is never returned: nothing reads it.
+ */
+export const VAULT_CONFIG_DISCRIMINATORS = Object.freeze({
+  legacy: [...createHash('sha256').update('account:VaultConfig').digest().subarray(0, 8)],
+  current: [...createHash('sha256').update('stoken:VaultConfig').digest().subarray(0, 8)],
+});
+const VAULT_COUNTER = 'next_withdrawal_id';
+const altCoders = new Map();
+
+function otherVaultConfigCoder(program) {
+  if (!altCoders.has(program)) {
+    const idl = idlFor(program);
+    const account = (idl.accounts ?? []).find((entry) => entry.name === 'VaultConfig');
+    const type = (idl.types ?? []).find((entry) => entry.name === 'VaultConfig');
+    let coder = null;
+    if (account && type?.type?.fields) {
+      const fields = type.type.fields;
+      const isLegacy = fields.some((field) => field.name === VAULT_COUNTER);
+      const otherFields = isLegacy
+        ? fields.filter((field) => field.name !== VAULT_COUNTER)
+        : fields.flatMap((field) => (field.name === 'price_acceptance_cooldown_secs'
+          ? [field, { name: VAULT_COUNTER, type: 'u64' }]
+          : [field]));
+      if (!isLegacy && otherFields.length === fields.length) {
+        throw new Error(`${program} IDL VaultConfig has no price_acceptance_cooldown_secs`);
+      }
+      const discriminator = isLegacy
+        ? VAULT_CONFIG_DISCRIMINATORS.current
+        : VAULT_CONFIG_DISCRIMINATORS.legacy;
+      coder = new anchor.BorshAccountsCoder({
+        ...idl,
+        accounts: [{ name: 'VaultConfig', discriminator }],
+        types: idl.types.map((entry) => (entry.name === 'VaultConfig'
+          ? { ...entry, type: { ...entry.type, fields: otherFields } }
+          : entry)),
+        events: [],
+      });
+    }
+    altCoders.set(program, coder);
+  }
+  return altCoders.get(program);
+}
+
+function decodeVaultConfig(program, body) {
+  const own = (idlFor(program).accounts ?? []).find((entry) => entry.name === 'VaultConfig');
+  const given = [...body.subarray(0, 8)];
+  const same = (disc) => disc && disc.every((byte, i) => byte === given[i]);
+  const other = otherVaultConfigCoder(program);
+  const raw = !same(own?.discriminator) && other
+    && (same(VAULT_CONFIG_DISCRIMINATORS.legacy) || same(VAULT_CONFIG_DISCRIMINATORS.current))
+    ? other.decode('VaultConfig', body)
+    : coderFor(program).decode('VaultConfig', body);
+  delete raw[VAULT_COUNTER];
+  return raw;
 }
 
 /**
@@ -224,6 +288,7 @@ const APPEND_ONLY_PAD_BYTES = 8 + 1024;
 export function decode(program, account, data) {
   const name = accountName(program, account);
   const body = Buffer.from(data);
+  if (name === 'VaultConfig') return normalise(decodeVaultConfig(program, body));
   try {
     return normalise(coderFor(program).decode(name, body));
   } catch (error) {
@@ -391,7 +456,7 @@ export function connect(rpcUrl, { maxRps = configuredMaxRps() } = {}) {
   const limit = rateLimiter(maxRps);
   const connection = new Connection(rpcUrl, {
     commitment: 'confirmed',
-    ...(maxRps > 0 ? { fetch: rateLimitedFetch(limit) } : {}),
+    fetch: rateLimitedFetch(limit, countedFetch()),
   });
   for (const name of WRAPPED_RPC) {
     const original = connection[name].bind(connection);
@@ -438,7 +503,19 @@ export async function programAccountsV2(connection, owner, filters) {
 
 /** Every account of one type owned by a program, already decoded. */
 export async function programAccounts(connection, program, account) {
-  const filters = [{ memcmp: { offset: 0, bytes: discriminator(program, account) } }];
+  if (accountName(program, account) === 'VaultConfig') {
+    // Both layouts while migrate_vault runs (see decodeVaultConfig).
+    const both = [];
+    for (const bytes of Object.values(VAULT_CONFIG_DISCRIMINATORS)) {
+      both.push(...await programAccountsByFilter(connection, program, account, anchor.utils.bytes.bs58.encode(Buffer.from(bytes))));
+    }
+    return both;
+  }
+  return programAccountsByFilter(connection, program, account, discriminator(program, account));
+}
+
+async function programAccountsByFilter(connection, program, account, bytes) {
+  const filters = [{ memcmp: { offset: 0, bytes } }];
   const owner = programId(program);
   let raw = null;
   try {

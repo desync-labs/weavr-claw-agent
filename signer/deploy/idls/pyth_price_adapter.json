@@ -1,5 +1,5 @@
 {
-  "address": "C34PzDzoMHYjPUUfgk5A7BAcuKPBtV81mX1CDcoqKQ4N",
+  "address": "",
   "metadata": {
     "name": "pyth_price_adapter",
     "version": "0.1.0",
@@ -8,7 +8,50 @@
   },
   "instructions": [
     {
+      "name": "accept_feed_guard",
+      "docs": [
+        "Lands the proposal once `max(effective_at, proposed_at + current",
+        "delay)` has passed and the live config is still the one it was",
+        "proposed against. Writes config fields only and closes the PDA."
+      ],
+      "discriminator": [
+        119,
+        250,
+        182,
+        18,
+        17,
+        252,
+        11,
+        94
+      ],
+      "accounts": [
+        {
+          "name": "config"
+        },
+        {
+          "name": "policy"
+        },
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "feed_guard",
+          "writable": true
+        },
+        {
+          "name": "pending",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "accept_governance",
+      "docs": [
+        "Signed by the pending governance, after the rotation delay."
+      ],
       "discriminator": [
         248,
         124,
@@ -18,6 +61,148 @@
         191,
         79,
         227
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "writable": true
+        },
+        {
+          "name": "new_governance",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_guard_change_delay",
+      "discriminator": [
+        30,
+        236,
+        12,
+        139,
+        91,
+        174,
+        22,
+        135
+      ],
+      "accounts": [
+        {
+          "name": "config"
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "signer",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_guardian",
+      "discriminator": [
+        130,
+        141,
+        66,
+        69,
+        80,
+        183,
+        54,
+        186
+      ],
+      "accounts": [
+        {
+          "name": "config"
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "signer",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_adapter_policy_change",
+      "docs": [
+        "Governance or guardian drop a pending delay lowering and guardian rotation."
+      ],
+      "discriminator": [
+        57,
+        25,
+        216,
+        104,
+        32,
+        172,
+        116,
+        105
+      ],
+      "accounts": [
+        {
+          "name": "config"
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "signer",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_feed_guard",
+      "discriminator": [
+        220,
+        214,
+        11,
+        48,
+        253,
+        149,
+        105,
+        104
+      ],
+      "accounts": [
+        {
+          "name": "config"
+        },
+        {
+          "name": "policy"
+        },
+        {
+          "name": "canceller",
+          "signer": true
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "rent_receiver",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_governance",
+      "discriminator": [
+        186,
+        40,
+        186,
+        35,
+        87,
+        55,
+        222,
+        181
       ],
       "accounts": [
         {
@@ -109,6 +294,46 @@
       ]
     },
     {
+      "name": "init_adapter_policy",
+      "discriminator": [
+        223,
+        174,
+        61,
+        128,
+        157,
+        31,
+        97,
+        142
+      ],
+      "accounts": [
+        {
+          "name": "config"
+        },
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "guardian",
+          "type": "pubkey"
+        },
+        {
+          "name": "change_delay_secs",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "init_feed_guard",
       "discriminator": [
         120,
@@ -180,11 +405,93 @@
       ]
     },
     {
+      "name": "init_feed_guard_with_band",
+      "docs": [
+        "ADR-0447: `init_feed_guard` with the TWAP band set at creation, so a",
+        "new listing starts on its profile and never needs a widening (which",
+        "would wait the policy delay). Same accounts, same checks; the band",
+        "must be non-zero, as in `set_feed_twap_band`. A guard that already",
+        "exists cannot be re-created (`init`)."
+      ],
+      "discriminator": [
+        3,
+        29,
+        63,
+        41,
+        203,
+        106,
+        170,
+        46
+      ],
+      "accounts": [
+        {
+          "name": "config"
+        },
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "feed_guard",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "feed_id",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "authorities",
+          "type": {
+            "vec": "pubkey"
+          }
+        },
+        {
+          "name": "max_step_bps",
+          "type": "u16"
+        },
+        {
+          "name": "step_window_secs",
+          "type": "u64"
+        },
+        {
+          "name": "max_catchup_bps",
+          "type": "u16"
+        },
+        {
+          "name": "min_interval_secs",
+          "type": "u64"
+        },
+        {
+          "name": "min_price",
+          "type": "i64"
+        },
+        {
+          "name": "max_price",
+          "type": "i64"
+        },
+        {
+          "name": "twap_max_dev_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
       "name": "initialize",
       "docs": [
         "Creates `AdapterConfig`, once (plain init). Only nav's on-chain",
-        "governance may sign — the same identity that later runs",
-        "`set_price_source` — so a front-runner at the pinned program id gains",
+        "governance may sign \u2014 the same identity that later runs",
+        "`set_price_source` \u2014 so a front-runner at the pinned program id gains",
         "nothing. Governance is read from nav's `NavConfig` at a fixed offset",
         "(layout documented at `NAV_CONFIG_GOVERNANCE_OFFSET`) rather than",
         "through the nav crate, which would be a dependency cycle."
@@ -303,6 +610,119 @@
       ]
     },
     {
+      "name": "pause_feed_guard",
+      "docs": [
+        "Governance or guardian stop a feed at once (`FeedPaused` on every post)."
+      ],
+      "discriminator": [
+        72,
+        45,
+        79,
+        32,
+        35,
+        178,
+        143,
+        178
+      ],
+      "accounts": [
+        {
+          "name": "config"
+        },
+        {
+          "name": "policy"
+        },
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "feed_guard",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "propose_feed_guard",
+      "docs": [
+        "Full proposed guard config (tightening or widening). A second propose",
+        "replaces the first and restarts the clock."
+      ],
+      "discriminator": [
+        26,
+        72,
+        159,
+        201,
+        249,
+        144,
+        253,
+        196
+      ],
+      "accounts": [
+        {
+          "name": "config"
+        },
+        {
+          "name": "policy"
+        },
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "feed_guard"
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "authorities",
+          "type": {
+            "vec": "pubkey"
+          }
+        },
+        {
+          "name": "max_step_bps",
+          "type": "u16"
+        },
+        {
+          "name": "step_window_secs",
+          "type": "u64"
+        },
+        {
+          "name": "max_catchup_bps",
+          "type": "u16"
+        },
+        {
+          "name": "min_interval_secs",
+          "type": "u64"
+        },
+        {
+          "name": "min_price",
+          "type": "i64"
+        },
+        {
+          "name": "max_price",
+          "type": "i64"
+        },
+        {
+          "name": "paused",
+          "type": "bool"
+        },
+        {
+          "name": "twap_max_dev_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
       "name": "propose_governance",
       "discriminator": [
         129,
@@ -327,6 +747,38 @@
       "args": [
         {
           "name": "new_governance",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "propose_guardian",
+      "discriminator": [
+        39,
+        11,
+        248,
+        174,
+        73,
+        240,
+        0,
+        211
+      ],
+      "accounts": [
+        {
+          "name": "config"
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "signer",
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "new_guardian",
           "type": "pubkey"
         }
       ]
@@ -526,6 +978,79 @@
           "type": "bool"
         }
       ]
+    },
+    {
+      "name": "set_feed_twap_band",
+      "docs": [
+        "Narrow the TWAP band without touching the step budget. Widening goes",
+        "through `propose_feed_guard` (ADR-0447)."
+      ],
+      "discriminator": [
+        64,
+        22,
+        83,
+        61,
+        221,
+        203,
+        196,
+        23
+      ],
+      "accounts": [
+        {
+          "name": "config"
+        },
+        {
+          "name": "governance",
+          "signer": true
+        },
+        {
+          "name": "feed_guard",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "twap_max_dev_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "set_guard_change_delay",
+      "docs": [
+        "Raising the delay is instant (and clears a pending lowering); lowering",
+        "is recorded and lands with `accept_guard_change_delay` after the",
+        "current delay."
+      ],
+      "discriminator": [
+        37,
+        219,
+        150,
+        111,
+        60,
+        86,
+        252,
+        83
+      ],
+      "accounts": [
+        {
+          "name": "config"
+        },
+        {
+          "name": "policy",
+          "writable": true
+        },
+        {
+          "name": "signer",
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "new_delay_secs",
+          "type": "u64"
+        }
+      ]
     }
   ],
   "accounts": [
@@ -543,6 +1068,19 @@
       ]
     },
     {
+      "name": "AdapterPolicy",
+      "discriminator": [
+        166,
+        229,
+        182,
+        61,
+        219,
+        195,
+        67,
+        139
+      ]
+    },
+    {
       "name": "FeedGuard",
       "discriminator": [
         26,
@@ -553,6 +1091,19 @@
         126,
         103,
         181
+      ]
+    },
+    {
+      "name": "FeedGuardPending",
+      "discriminator": [
+        97,
+        25,
+        177,
+        89,
+        93,
+        170,
+        8,
+        153
       ]
     },
     {
@@ -603,6 +1154,91 @@
           },
           {
             "name": "governance_rotation_delay_secs",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AdapterPolicy",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "guardian",
+            "docs": [
+              "Pause and cancel only. Never widens."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "change_delay_secs",
+            "docs": [
+              "Wait between `propose_feed_guard` and `accept_feed_guard`."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "pending_delay_secs",
+            "docs": [
+              "A lowering of `change_delay_secs` waiting for the current delay. 0 at = none."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "pending_delay_at",
+            "type": "i64"
+          },
+          {
+            "name": "pending_guardian",
+            "docs": [
+              "A guardian rotation waiting for the current delay. default = none."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "pending_guardian_at",
+            "type": "i64"
+          },
+          {
+            "name": "reserved",
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "AdapterPolicyChangeCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "by",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AdapterPolicyInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "guardian",
+            "type": "pubkey"
+          },
+          {
+            "name": "change_delay_secs",
             "type": "u64"
           }
         ]
@@ -722,6 +1358,76 @@
       }
     },
     {
+      "name": "FeedGuardChangeAccepted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "FeedGuardChangeCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "by",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FeedGuardChangeProposed",
+      "docs": [
+        "ADR-0447 events."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "widens",
+            "type": "bool"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
       "name": "FeedGuardClosed",
       "type": {
         "kind": "struct",
@@ -760,6 +1466,107 @@
       }
     },
     {
+      "name": "FeedGuardPausedBy",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "by",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FeedGuardPending",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "authorities",
+            "type": {
+              "vec": "pubkey"
+            }
+          },
+          {
+            "name": "max_step_bps",
+            "type": "u16"
+          },
+          {
+            "name": "step_window_secs",
+            "type": "u64"
+          },
+          {
+            "name": "max_catchup_bps",
+            "type": "u16"
+          },
+          {
+            "name": "min_interval_secs",
+            "type": "u64"
+          },
+          {
+            "name": "min_price",
+            "type": "i64"
+          },
+          {
+            "name": "max_price",
+            "type": "i64"
+          },
+          {
+            "name": "paused",
+            "type": "bool"
+          },
+          {
+            "name": "twap_max_dev_bps",
+            "type": "u16"
+          },
+          {
+            "name": "base_hash",
+            "docs": [
+              "Hash of the live guard config at propose time. Any change in between",
+              "(a tightening, another accept) makes the proposal stale."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
       "name": "FeedGuardUpdated",
       "type": {
         "kind": "struct",
@@ -772,6 +1579,35 @@
                 32
               ]
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "FeedLeftEmpty",
+      "docs": [
+        "`put_price_guarded` took a first entry off the empty sentinel in one post",
+        "(no TWAP refusal, no step clamp) and restarted the posted TWAP from it."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "written",
+            "type": "i64"
+          },
+          {
+            "name": "publish_time",
+            "type": "i64"
           }
         ]
       }
@@ -851,6 +1687,21 @@
       }
     },
     {
+      "name": "GovernanceCancelled",
+      "docs": [
+        "A pending governance rotation was dropped before it was accepted."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "cancelled",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
       "name": "GovernanceProposed",
       "type": {
         "kind": "struct",
@@ -882,6 +1733,70 @@
           {
             "name": "new",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GuardChangeDelayProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "new",
+            "type": "u64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GuardChangeDelaySet",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "old",
+            "type": "u64"
+          },
+          {
+            "name": "new",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GuardianProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pending",
+            "type": "pubkey"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GuardianSet",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "old",
+            "type": "pubkey"
+          },
+          {
+            "name": "new",
+            "type": "pubkey"
           }
         ]
       }
@@ -1006,6 +1921,385 @@
           }
         ]
       }
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "Unauthorized",
+      "msg": "Unauthorized"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidKey",
+      "msg": "Governance and authority keys must be explicit"
+    },
+    {
+      "code": 6002,
+      "name": "PriceNotPositive",
+      "msg": "Price must be positive"
+    },
+    {
+      "code": 6003,
+      "name": "ExponentOutOfRange",
+      "msg": "Exponent is outside (-39, 20)"
+    },
+    {
+      "code": 6004,
+      "name": "ConfidenceTooWide",
+      "msg": "Confidence is wider than the allowed band"
+    },
+    {
+      "code": 6005,
+      "name": "PublishTimeOutOfRange",
+      "msg": "Publish time is outside the accepted clock window"
+    },
+    {
+      "code": 6006,
+      "name": "PublishTimeRegressed",
+      "msg": "Publish time regressed below the stored update"
+    },
+    {
+      "code": 6007,
+      "name": "InvalidNavConfig",
+      "msg": "nav_config is not portfolio_nav's NavConfig PDA"
+    },
+    {
+      "code": 6008,
+      "name": "OutOfBand",
+      "msg": "Posted price is outside the configured band"
+    },
+    {
+      "code": 6009,
+      "name": "FeedPaused",
+      "msg": "Feed guard is paused"
+    },
+    {
+      "code": 6010,
+      "name": "IntervalTooShort",
+      "msg": "Posts are closer together than min_interval_secs"
+    },
+    {
+      "code": 6011,
+      "name": "NotFeedAuthority",
+      "msg": "Signer is not a feed-guard authority"
+    },
+    {
+      "code": 6012,
+      "name": "LegacyPutPriceDisabled",
+      "msg": "Legacy put_price is retired; use put_price_guarded (A2)"
+    },
+    {
+      "code": 6013,
+      "name": "OutOfTwapBand",
+      "msg": "Posted price is outside the 30-minute TWAP band"
+    },
+    {
+      "code": 6014,
+      "name": "FeedGuardNotPaused",
+      "msg": "Feed guard must be paused before close"
+    },
+    {
+      "code": 6015,
+      "name": "FeedGuardCloseDelay",
+      "msg": "Feed guard close delay has not elapsed"
+    },
+    {
+      "code": 6016,
+      "name": "NoPendingGovernance",
+      "msg": "No pending governance rotation"
+    },
+    {
+      "code": 6017,
+      "name": "GovernanceRotationDelay",
+      "msg": "Governance rotation delay has not elapsed"
+    },
+    {
+      "code": 6018,
+      "name": "WideningNeedsProposal",
+      "msg": "This change widens the guard: propose it and accept after the delay"
+    },
+    {
+      "code": 6019,
+      "name": "NoPendingChange",
+      "msg": "No pending change"
+    },
+    {
+      "code": 6020,
+      "name": "ChangeNotDue",
+      "msg": "The change delay has not elapsed"
+    },
+    {
+      "code": 6021,
+      "name": "StaleProposal",
+      "msg": "The guard changed since the proposal; propose again"
+    },
+    {
+      "code": 6022,
+      "name": "OverrideOutsideGuard",
+      "msg": "override_price must stay inside the guard band and TWAP band"
+    }
+  ],
+  "events": [
+    {
+      "discriminator": [
+        220,
+        37,
+        168,
+        201,
+        190,
+        140,
+        250,
+        78
+      ],
+      "name": "AdapterPolicyChangeCancelled"
+    },
+    {
+      "discriminator": [
+        101,
+        166,
+        163,
+        33,
+        77,
+        190,
+        228,
+        207
+      ],
+      "name": "AdapterPolicyInitialized"
+    },
+    {
+      "discriminator": [
+        115,
+        218,
+        174,
+        9,
+        74,
+        75,
+        44,
+        82
+      ],
+      "name": "FeedGuardChangeAccepted"
+    },
+    {
+      "discriminator": [
+        97,
+        148,
+        3,
+        239,
+        38,
+        158,
+        137,
+        209
+      ],
+      "name": "FeedGuardChangeCancelled"
+    },
+    {
+      "discriminator": [
+        0,
+        203,
+        61,
+        96,
+        1,
+        102,
+        162,
+        97
+      ],
+      "name": "FeedGuardChangeProposed"
+    },
+    {
+      "discriminator": [
+        94,
+        182,
+        202,
+        127,
+        107,
+        234,
+        14,
+        233
+      ],
+      "name": "FeedGuardClosed"
+    },
+    {
+      "discriminator": [
+        61,
+        56,
+        63,
+        126,
+        39,
+        3,
+        50,
+        252
+      ],
+      "name": "FeedGuardInitialized"
+    },
+    {
+      "discriminator": [
+        29,
+        19,
+        88,
+        222,
+        99,
+        66,
+        125,
+        69
+      ],
+      "name": "FeedGuardPausedBy"
+    },
+    {
+      "discriminator": [
+        87,
+        137,
+        243,
+        119,
+        180,
+        119,
+        15,
+        34
+      ],
+      "name": "FeedGuardUpdated"
+    },
+    {
+      "discriminator": [
+        224,
+        105,
+        200,
+        63,
+        132,
+        16,
+        230,
+        162
+      ],
+      "name": "FeedLeftEmpty"
+    },
+    {
+      "discriminator": [
+        179,
+        3,
+        104,
+        139,
+        179,
+        234,
+        174,
+        103
+      ],
+      "name": "FeedPriceOverridden"
+    },
+    {
+      "discriminator": [
+        51,
+        87,
+        203,
+        153,
+        248,
+        66,
+        22,
+        31
+      ],
+      "name": "FeedStepClamped"
+    },
+    {
+      "discriminator": [
+        58,
+        188,
+        56,
+        73,
+        240,
+        184,
+        32,
+        89
+      ],
+      "name": "GovernanceAccepted"
+    },
+    {
+      "discriminator": [
+        166,
+        228,
+        68,
+        152,
+        128,
+        131,
+        169,
+        160
+      ],
+      "name": "GovernanceCancelled"
+    },
+    {
+      "discriminator": [
+        159,
+        228,
+        224,
+        214,
+        100,
+        69,
+        40,
+        198
+      ],
+      "name": "GovernanceProposed"
+    },
+    {
+      "discriminator": [
+        155,
+        8,
+        60,
+        11,
+        226,
+        91,
+        61,
+        207
+      ],
+      "name": "GovernanceRotationDelayRaised"
+    },
+    {
+      "discriminator": [
+        122,
+        81,
+        178,
+        28,
+        165,
+        165,
+        190,
+        147
+      ],
+      "name": "GuardChangeDelayProposed"
+    },
+    {
+      "discriminator": [
+        80,
+        121,
+        92,
+        241,
+        205,
+        255,
+        106,
+        243
+      ],
+      "name": "GuardChangeDelaySet"
+    },
+    {
+      "discriminator": [
+        103,
+        9,
+        177,
+        31,
+        176,
+        22,
+        60,
+        57
+      ],
+      "name": "GuardianProposed"
+    },
+    {
+      "discriminator": [
+        159,
+        49,
+        155,
+        156,
+        176,
+        88,
+        29,
+        190
+      ],
+      "name": "GuardianSet"
     }
   ]
 }

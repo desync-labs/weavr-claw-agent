@@ -296,6 +296,47 @@
       ]
     },
     {
+      "name": "accept_share_metadata",
+      "docs": [
+        "Global admin writes the proposed metadata through Metaplex, signed by",
+        "the vault PDA (the update authority). Fails for immutable metadata."
+      ],
+      "discriminator": [
+        219,
+        20,
+        233,
+        82,
+        3,
+        252,
+        208,
+        166
+      ],
+      "accounts": [
+        {
+          "name": "vault_config"
+        },
+        {
+          "name": "global_config"
+        },
+        {
+          "name": "admin",
+          "signer": true
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "metadata",
+          "writable": true
+        },
+        {
+          "name": "metadata_program"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "accept_sunset",
       "discriminator": [
         155,
@@ -668,6 +709,39 @@
         {
           "name": "manager",
           "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_share_metadata",
+      "docs": [
+        "Global admin or the vault guardian drops a proposed metadata change."
+      ],
+      "discriminator": [
+        230,
+        43,
+        62,
+        172,
+        130,
+        250,
+        216,
+        154
+      ],
+      "accounts": [
+        {
+          "name": "vault_config"
+        },
+        {
+          "name": "global_config"
+        },
+        {
+          "name": "canceller",
+          "signer": true
+        },
+        {
+          "name": "pending",
+          "writable": true
         }
       ],
       "args": []
@@ -1324,7 +1398,8 @@
     {
       "name": "migrate_vault",
       "docs": [
-        "Migrate VaultConfig account to new schema (idempotent)"
+        "Rewrite a legacy-layout VaultConfig (with next_withdrawal_id) in the current layout (idempotent).",
+        "Signed by the program upgrade authority; the freed rent goes to the Config admin."
       ],
       "discriminator": [
         139,
@@ -1339,6 +1414,9 @@
       "accounts": [
         {
           "name": "vault_config",
+          "docs": [
+            "discriminator and size, decodes the account and re-derives the vault PDA."
+          ],
           "writable": true
         },
         {
@@ -1350,10 +1428,20 @@
         {
           "name": "admin",
           "docs": [
-            "Admin authority who pays for any additional rent"
+            "sign: on mainnet it is the factory_authority PDA."
+          ],
+          "writable": true
+        },
+        {
+          "name": "upgrade_authority",
+          "docs": [
+            "The program's upgrade authority; pays the extra rent on rollback."
           ],
           "writable": true,
           "signer": true
+        },
+        {
+          "name": "program_data"
         },
         {
           "name": "system_program"
@@ -1783,6 +1871,67 @@
       ]
     },
     {
+      "name": "propose_share_metadata",
+      "docs": [
+        "Global admin proposes a new share-token name/symbol/uri. Applies after",
+        "the vault's `config_cooldown_secs` via `accept_share_metadata`."
+      ],
+      "discriminator": [
+        126,
+        68,
+        159,
+        175,
+        20,
+        248,
+        148,
+        145
+      ],
+      "accounts": [
+        {
+          "name": "vault_config"
+        },
+        {
+          "name": "global_config"
+        },
+        {
+          "name": "admin",
+          "docs": [
+            "The global admin (on Weavr: the factory_authority PDA, via CPI)."
+          ],
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Pays the pending account's rent; a PDA admin holds no lamports."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pending",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "symbol",
+          "type": "string"
+        },
+        {
+          "name": "uri",
+          "type": "string"
+        }
+      ]
+    },
+    {
       "name": "propose_sunset",
       "discriminator": [
         126,
@@ -2182,6 +2331,59 @@
       ]
     },
     {
+      "name": "unmigrate_vault",
+      "docs": [
+        "Rollback of migrate_vault: put a VaultConfig back in the legacy layout (idempotent)"
+      ],
+      "discriminator": [
+        95,
+        101,
+        87,
+        200,
+        207,
+        199,
+        241,
+        2
+      ],
+      "accounts": [
+        {
+          "name": "vault_config",
+          "docs": [
+            "discriminator and size, decodes the account and re-derives the vault PDA."
+          ],
+          "writable": true
+        },
+        {
+          "name": "config",
+          "docs": [
+            "Global config account (for admin validation)"
+          ]
+        },
+        {
+          "name": "admin",
+          "docs": [
+            "sign: on mainnet it is the factory_authority PDA."
+          ],
+          "writable": true
+        },
+        {
+          "name": "upgrade_authority",
+          "docs": [
+            "The program's upgrade authority; pays the extra rent on rollback."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "program_data"
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "unpause_vault",
       "docs": [
         "Unpause the vault"
@@ -2292,7 +2494,9 @@
     {
       "name": "withdraw_request",
       "docs": [
-        "Request withdrawal of S-Tokens"
+        "Request withdrawal of S-Tokens under a caller-chosen `request_id`.",
+        "The request PDA is seeded with (vault, user, request_id), so requests",
+        "built concurrently never depend on shared vault state."
       ],
       "discriminator": [
         5,
@@ -2359,6 +2563,10 @@
         },
         {
           "name": "min_amount_out",
+          "type": "u64"
+        },
+        {
+          "name": "request_id",
           "type": "u64"
         }
       ]
@@ -2441,6 +2649,19 @@
       ]
     },
     {
+      "name": "PendingShareMetadata",
+      "discriminator": [
+        154,
+        129,
+        98,
+        220,
+        244,
+        247,
+        133,
+        131
+      ]
+    },
+    {
       "name": "UserDepositWhitelist",
       "discriminator": [
         237,
@@ -2469,14 +2690,14 @@
     {
       "name": "VaultConfig",
       "discriminator": [
-        99,
-        86,
-        43,
-        216,
-        184,
-        102,
-        119,
-        77
+        234,
+        92,
+        195,
+        194,
+        144,
+        149,
+        79,
+        101
       ]
     },
     {
@@ -2493,3299 +2714,9 @@
       ]
     }
   ],
-  "types": [
-    {
-      "name": "AllowedSwapVault",
-      "docs": [
-        "Manager-approved swap pair from source vault to destination vault.",
-        "PDA seeds: [ALLOWED_SWAP_VAULT_SEED, source_vault, destination_vault]"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "source_vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "destination_vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "bump",
-            "type": "u8"
-          },
-          {
-            "name": "created_at",
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "Config",
-      "docs": [
-        "Global configuration for S-Token vaults"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "admin",
-            "type": "pubkey"
-          },
-          {
-            "name": "next_vault_index",
-            "type": "u64"
-          },
-          {
-            "name": "pending_admin",
-            "docs": [
-              "Pending admin change awaiting approval"
-            ],
-            "type": {
-              "option": {
-                "defined": {
-                  "name": "PendingAdmin"
-                }
-              }
-            }
-          },
-          {
-            "name": "admin_change_cooldown_secs",
-            "docs": [
-              "Admin change cooldown period in seconds (default 48 hours)"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "pending_admin_change_cooldown",
-            "docs": [
-              "Pending admin change cooldown awaiting approval"
-            ],
-            "type": {
-              "option": {
-                "defined": {
-                  "name": "PendingAdminChangeCooldown"
-                }
-              }
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "PendingAdmin",
-      "docs": [
-        "Pending admin change waiting for approval"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "new_admin",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "PendingAdminChangeCooldown",
-      "docs": [
-        "Pending admin change cooldown waiting for approval"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "new_cooldown_secs",
-            "type": "u64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "PendingCooldowns",
-      "docs": [
-        "Pending cooldown changes waiting for approval"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "new_price_update_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_price_acceptance_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_config_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_emergency_withdrawal_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_role_change_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_fee_change_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_max_price_staleness_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "PendingFees",
-      "docs": [
-        "Pending fee changes waiting for approval"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "new_deposit_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "new_withdraw_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "new_management_fee_bps_per_year",
-            "type": "u16"
-          },
-          {
-            "name": "new_swap_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "PendingLimits",
-      "docs": [
-        "Pending limits changes waiting for approval"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "new_max_total_shares",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_max_shares_per_user",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_max_total_idle",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_max_deviation_bps",
-            "type": {
-              "option": "u16"
-            }
-          },
-          {
-            "name": "new_min_shares_to_mint",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "PendingPrice",
-      "docs": [
-        "Pending price update waiting for approval"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "value",
-            "type": "u64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "PendingRoles",
-      "docs": [
-        "Pending roles change waiting for per-role incoming-holder claims"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "new_manager",
-            "type": {
-              "option": "pubkey"
-            }
-          },
-          {
-            "name": "new_processor",
-            "type": {
-              "option": "pubkey"
-            }
-          },
-          {
-            "name": "new_accountant",
-            "type": {
-              "option": "pubkey"
-            }
-          },
-          {
-            "name": "new_oracle",
-            "type": {
-              "option": "pubkey"
-            }
-          },
-          {
-            "name": "new_asset_manager",
-            "type": {
-              "option": "pubkey"
-            }
-          },
-          {
-            "name": "new_guardian",
-            "type": {
-              "option": "pubkey"
-            }
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "PendingSunset",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "eligible_at",
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "PendingWhitelist",
-      "docs": [
-        "Pending whitelist changes waiting for approval"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "new_deposit_enabled",
-            "type": {
-              "option": "bool"
-            }
-          },
-          {
-            "name": "new_withdrawal_enabled",
-            "type": {
-              "option": "bool"
-            }
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "PendingWithdrawalParams",
-      "docs": [
-        "Pending withdrawal parameter changes waiting for approval"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "new_downside_cap_bps",
-            "type": {
-              "option": "u16"
-            }
-          },
-          {
-            "name": "new_withdrawal_ttl_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_system_penalty_bps",
-            "type": {
-              "option": "u16"
-            }
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "RoleKind",
-      "docs": [
-        "Vault role kind for per-role claim (`accept_role_assignment`)"
-      ],
-      "type": {
-        "kind": "enum",
-        "variants": [
-          {
-            "name": "Manager"
-          },
-          {
-            "name": "Processor"
-          },
-          {
-            "name": "Accountant"
-          },
-          {
-            "name": "Oracle"
-          },
-          {
-            "name": "AssetManager"
-          },
-          {
-            "name": "Guardian"
-          }
-        ]
-      }
-    },
-    {
-      "name": "STokenAddressAddedToDepositWhitelist",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "address",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenAddressAddedToWithdrawalWhitelist",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "address",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenAddressRemovedFromDepositWhitelist",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "address",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenAddressRemovedFromWithdrawalWhitelist",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "address",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when a pending admin change is cancelled"
-      ],
-      "name": "STokenAdminChangeCancelled",
-      "type": {
-        "fields": [
-          {
-            "name": "config",
-            "type": "pubkey"
-          },
-          {
-            "name": "admin",
-            "type": "pubkey"
-          },
-          {
-            "name": "cancelled_new_admin",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when an admin change is proposed and pending timelock"
-      ],
-      "name": "STokenAdminChangePending",
-      "type": {
-        "fields": [
-          {
-            "name": "config",
-            "type": "pubkey"
-          },
-          {
-            "name": "proposer",
-            "type": "pubkey"
-          },
-          {
-            "name": "new_admin",
-            "type": "pubkey"
-          },
-          {
-            "name": "effective_time",
-            "type": "i64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when admin cooldown change is cancelled"
-      ],
-      "name": "STokenAdminCooldownChangeCancelled",
-      "type": {
-        "fields": [
-          {
-            "name": "config",
-            "type": "pubkey"
-          },
-          {
-            "name": "admin",
-            "type": "pubkey"
-          },
-          {
-            "name": "cancelled_cooldown_secs",
-            "type": "u64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when admin cooldown change is proposed"
-      ],
-      "name": "STokenAdminCooldownChangePending",
-      "type": {
-        "fields": [
-          {
-            "name": "config",
-            "type": "pubkey"
-          },
-          {
-            "name": "proposer",
-            "type": "pubkey"
-          },
-          {
-            "name": "new_cooldown_secs",
-            "type": "u64"
-          },
-          {
-            "name": "old_cooldown_secs",
-            "type": "u64"
-          },
-          {
-            "name": "effective_time",
-            "type": "i64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when admin cooldown is updated"
-      ],
-      "name": "STokenAdminCooldownUpdated",
-      "type": {
-        "fields": [
-          {
-            "name": "config",
-            "type": "pubkey"
-          },
-          {
-            "name": "old_cooldown_secs",
-            "type": "u64"
-          },
-          {
-            "name": "new_cooldown_secs",
-            "type": "u64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenAdminRecoverAccepted",
-      "type": {
-        "fields": [
-          {
-            "name": "config",
-            "type": "pubkey"
-          },
-          {
-            "name": "old_admin",
-            "type": "pubkey"
-          },
-          {
-            "name": "new_admin",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenAdminRecoverProposed",
-      "type": {
-        "fields": [
-          {
-            "name": "config",
-            "type": "pubkey"
-          },
-          {
-            "name": "proposer",
-            "type": "pubkey"
-          },
-          {
-            "name": "new_admin",
-            "type": "pubkey"
-          },
-          {
-            "name": "effective_time",
-            "type": "i64"
-          },
-          {
-            "name": "cooldown_secs",
-            "type": "u64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenAdminUpdated",
-      "type": {
-        "fields": [
-          {
-            "name": "config",
-            "type": "pubkey"
-          },
-          {
-            "name": "old_admin",
-            "type": "pubkey"
-          },
-          {
-            "name": "new_admin",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenConfigChangeApplied",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "change_type",
-            "type": "string"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenConfigChangeProposed",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "change_type",
-            "type": "string"
-          },
-          {
-            "name": "effective_time",
-            "type": "i64"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when cooldowns are proposed and pending timelock"
-      ],
-      "name": "STokenCooldownsChangePending",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "proposer",
-            "type": "pubkey"
-          },
-          {
-            "name": "new_price_update_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_price_acceptance_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_config_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_emergency_withdrawal_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_role_change_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_fee_change_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_max_price_staleness_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "effective_time",
-            "type": "i64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when cooldowns are updated"
-      ],
-      "name": "STokenCooldownsUpdated",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "price_update_cooldown_secs",
-            "type": "u64"
-          },
-          {
-            "name": "price_acceptance_cooldown_secs",
-            "type": "u64"
-          },
-          {
-            "name": "config_cooldown_secs",
-            "type": "u64"
-          },
-          {
-            "name": "emergency_withdrawal_cooldown_secs",
-            "type": "u64"
-          },
-          {
-            "name": "role_change_cooldown_secs",
-            "type": "u64"
-          },
-          {
-            "name": "fee_change_cooldown_secs",
-            "type": "u64"
-          },
-          {
-            "name": "max_price_staleness_secs",
-            "type": "u64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenDeposit",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "user",
-            "type": "pubkey"
-          },
-          {
-            "name": "beneficiary",
-            "type": "pubkey"
-          },
-          {
-            "name": "amount_underlying",
-            "type": "u64"
-          },
-          {
-            "name": "user_shares",
-            "type": "u64"
-          },
-          {
-            "name": "fee_shares",
-            "type": "u64"
-          },
-          {
-            "name": "price",
-            "type": "u64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenDepositsProcessed",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "amount_transferred",
-            "type": "u64"
-          },
-          {
-            "name": "vault_balance_before",
-            "type": "u64"
-          },
-          {
-            "name": "vault_balance_after",
-            "type": "u64"
-          },
-          {
-            "name": "processor",
-            "type": "pubkey"
-          },
-          {
-            "name": "asset_manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenEmergencyWithdraw",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "token_mint",
-            "type": "pubkey"
-          },
-          {
-            "name": "amount",
-            "type": "u64"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "total_shares",
-            "type": "u64"
-          },
-          {
-            "name": "shares_in_custody",
-            "type": "u64"
-          },
-          {
-            "name": "total_idle",
-            "type": "u64"
-          },
-          {
-            "name": "price",
-            "type": "u64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when emergency withdrawal timelock is activated"
-      ],
-      "name": "STokenEmergencyWithdrawTimelockActivated",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "token_mint",
-            "type": "pubkey"
-          },
-          {
-            "name": "amount",
-            "type": "u64"
-          },
-          {
-            "name": "timelock_end_timestamp",
-            "type": "i64"
-          },
-          {
-            "name": "cooldown_seconds",
-            "type": "u64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when a fee change is proposed and pending timelock"
-      ],
-      "name": "STokenFeesChangePending",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "proposer",
-            "type": "pubkey"
-          },
-          {
-            "name": "new_deposit_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "new_withdraw_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "new_management_fee_bps_per_year",
-            "type": "u16"
-          },
-          {
-            "name": "new_swap_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "old_deposit_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "old_withdraw_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "old_management_fee_bps_per_year",
-            "type": "u16"
-          },
-          {
-            "name": "old_swap_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "effective_time",
-            "type": "i64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenFeesUpdated",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "old_deposit_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "new_deposit_fee_bps",
-            "type": {
-              "option": "u16"
-            }
-          },
-          {
-            "name": "old_withdraw_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "new_withdraw_fee_bps",
-            "type": {
-              "option": "u16"
-            }
-          },
-          {
-            "name": "old_management_fee_bps_per_year",
-            "type": "u16"
-          },
-          {
-            "name": "new_management_fee_bps_per_year",
-            "type": {
-              "option": "u16"
-            }
-          },
-          {
-            "name": "old_swap_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "new_swap_fee_bps",
-            "type": {
-              "option": "u16"
-            }
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenFundsReturned",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "amount_returned",
-            "type": "u64"
-          },
-          {
-            "name": "asset_manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenGlobalConfigInitialized",
-      "type": {
-        "fields": [
-          {
-            "name": "config",
-            "type": "pubkey"
-          },
-          {
-            "name": "admin",
-            "type": "pubkey"
-          },
-          {
-            "name": "next_vault_index",
-            "type": "u64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when a limits change is proposed and pending timelock"
-      ],
-      "name": "STokenLimitsChangePending",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "proposer",
-            "type": "pubkey"
-          },
-          {
-            "name": "new_max_total_shares",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_max_shares_per_user",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_max_total_idle",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_max_deviation_bps",
-            "type": {
-              "option": "u16"
-            }
-          },
-          {
-            "name": "old_max_total_shares",
-            "type": "u64"
-          },
-          {
-            "name": "old_max_shares_per_user",
-            "type": "u64"
-          },
-          {
-            "name": "old_max_total_idle",
-            "type": "u64"
-          },
-          {
-            "name": "old_max_deviation_bps",
-            "type": "u16"
-          },
-          {
-            "name": "effective_time",
-            "type": "i64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenLimitsUpdated",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "old_max_total_shares",
-            "type": "u64"
-          },
-          {
-            "name": "new_max_total_shares",
-            "type": "u64"
-          },
-          {
-            "name": "old_max_shares_per_user",
-            "type": "u64"
-          },
-          {
-            "name": "new_max_shares_per_user",
-            "type": "u64"
-          },
-          {
-            "name": "old_max_total_idle",
-            "type": "u64"
-          },
-          {
-            "name": "new_max_total_idle",
-            "type": "u64"
-          },
-          {
-            "name": "old_max_deviation_bps",
-            "type": "u16"
-          },
-          {
-            "name": "new_max_deviation_bps",
-            "type": "u16"
-          },
-          {
-            "name": "old_min_shares_to_mint",
-            "type": "u64"
-          },
-          {
-            "name": "new_min_shares_to_mint",
-            "type": "u64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenManagementFeeAccrued",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "shares_minted",
-            "type": "u64"
-          },
-          {
-            "name": "accountant",
-            "type": "pubkey"
-          },
-          {
-            "name": "time_elapsed",
-            "type": "u64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenPriceAccepted",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "old_price",
-            "type": "u64"
-          },
-          {
-            "name": "new_price",
-            "type": "u64"
-          },
-          {
-            "name": "acceptor",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenPricePending",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "pending_price",
-            "type": "u64"
-          },
-          {
-            "name": "current_price",
-            "type": "u64"
-          },
-          {
-            "name": "deviation_bps",
-            "type": "u16"
-          },
-          {
-            "name": "oracle",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenPriceRejected",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "rejected_price",
-            "type": "u64"
-          },
-          {
-            "name": "current_price",
-            "type": "u64"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenPriceUpdated",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "old_price",
-            "type": "u64"
-          },
-          {
-            "name": "new_price",
-            "type": "u64"
-          },
-          {
-            "name": "oracle",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when a single pending role is claimed by its incoming holder"
-      ],
-      "name": "STokenRoleAssignmentAccepted",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "role",
-            "type": {
-              "defined": {
-                "name": "RoleKind"
-              }
-            }
-          },
-          {
-            "name": "old_holder",
-            "type": "pubkey"
-          },
-          {
-            "name": "new_holder",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when the manager cancels a pending roles proposal"
-      ],
-      "name": "STokenRolesChangeCancelled",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when a roles change is proposed and pending timelock"
-      ],
-      "name": "STokenRolesChangePending",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "proposer",
-            "type": "pubkey"
-          },
-          {
-            "name": "new_manager",
-            "type": {
-              "option": "pubkey"
-            }
-          },
-          {
-            "name": "new_processor",
-            "type": {
-              "option": "pubkey"
-            }
-          },
-          {
-            "name": "new_accountant",
-            "type": {
-              "option": "pubkey"
-            }
-          },
-          {
-            "name": "new_oracle",
-            "type": {
-              "option": "pubkey"
-            }
-          },
-          {
-            "name": "new_asset_manager",
-            "type": {
-              "option": "pubkey"
-            }
-          },
-          {
-            "name": "new_guardian",
-            "type": {
-              "option": "pubkey"
-            }
-          },
-          {
-            "name": "effective_time",
-            "type": "i64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when shares mint is initialized (step 2)"
-      ],
-      "name": "STokenSharesMintInitialized",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "shares_mint",
-            "type": "pubkey"
-          },
-          {
-            "name": "shares_bump",
-            "type": "u8"
-          },
-          {
-            "docs": [
-              "Details of the underlying token"
-            ],
-            "name": "underlying_token",
-            "type": {
-              "defined": {
-                "name": "TokenData"
-              }
-            }
-          },
-          {
-            "docs": [
-              "Details of the vault's share token"
-            ],
-            "name": "share_token",
-            "type": {
-              "defined": {
-                "name": "TokenData"
-              }
-            }
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenSunsetAccepted",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenSunsetCancelled",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenSunsetProposed",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "eligible_at",
-            "type": "i64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenSwapVaultAllowlistCancelled",
-      "type": {
-        "fields": [
-          {
-            "name": "source_vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "destination_vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenSwapVaultAllowlisted",
-      "type": {
-        "fields": [
-          {
-            "name": "source_vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "destination_vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when tokens are swapped between vaults"
-      ],
-      "name": "STokenTokenSwap",
-      "type": {
-        "fields": [
-          {
-            "docs": [
-              "Source vault (tokens burned from)"
-            ],
-            "name": "source_vault",
-            "type": "pubkey"
-          },
-          {
-            "docs": [
-              "Destination vault (tokens minted to)"
-            ],
-            "name": "destination_vault",
-            "type": "pubkey"
-          },
-          {
-            "docs": [
-              "User performing the swap"
-            ],
-            "name": "user",
-            "type": "pubkey"
-          },
-          {
-            "docs": [
-              "Amount of source tokens burned"
-            ],
-            "name": "source_amount_burned",
-            "type": "u64"
-          },
-          {
-            "docs": [
-              "Amount of destination tokens minted"
-            ],
-            "name": "destination_amount_minted",
-            "type": "u64"
-          },
-          {
-            "docs": [
-              "Price of source token at time of swap"
-            ],
-            "name": "source_price",
-            "type": "u64"
-          },
-          {
-            "docs": [
-              "Price of destination token at time of swap"
-            ],
-            "name": "destination_price",
-            "type": "u64"
-          },
-          {
-            "docs": [
-              "Underlying value transferred (after fee)"
-            ],
-            "name": "underlying_value",
-            "type": "u64"
-          },
-          {
-            "docs": [
-              "Swap fee in basis points"
-            ],
-            "name": "swap_fee_bps",
-            "type": "u16"
-          },
-          {
-            "docs": [
-              "Fee amount collected in underlying tokens"
-            ],
-            "name": "swap_fee_amount",
-            "type": "u64"
-          },
-          {
-            "docs": [
-              "Fee shares minted to accountant"
-            ],
-            "name": "fee_shares",
-            "type": "u64"
-          },
-          {
-            "docs": [
-              "Timestamp of the swap"
-            ],
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenTurnoverFeeAccrued",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "asset_manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "amount_underlying",
-            "type": "u64"
-          },
-          {
-            "name": "shares_minted",
-            "type": "u64"
-          },
-          {
-            "name": "accountant",
-            "type": "pubkey"
-          },
-          {
-            "name": "price",
-            "type": "u64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenUnexpectedDeposit",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "amount",
-            "type": "u64"
-          },
-          {
-            "name": "total_unexpected",
-            "type": "u64"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenUnexpectedDepositWithdrawn",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "token_mint",
-            "type": "pubkey"
-          },
-          {
-            "name": "amount_withdrawn",
-            "type": "u64"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenVaultClosed",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenVaultInitialized",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "underlying_mint",
-            "type": "pubkey"
-          },
-          {
-            "name": "oracle",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "processor",
-            "type": "pubkey"
-          },
-          {
-            "name": "accountant",
-            "type": "pubkey"
-          },
-          {
-            "name": "deposit_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "withdraw_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "management_fee_bps_per_year",
-            "type": "u16"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenVaultPaused",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "docs": [
-              "The authority who paused the vault (manager or guardian)"
-            ],
-            "name": "authority",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenVaultTokenAccountClosed",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "mint",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenVaultUnpaused",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when a whitelist change is proposed and pending timelock"
-      ],
-      "name": "STokenWhitelistChangePending",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "proposer",
-            "type": "pubkey"
-          },
-          {
-            "name": "new_deposit_enabled",
-            "type": {
-              "option": "bool"
-            }
-          },
-          {
-            "name": "new_withdrawal_enabled",
-            "type": {
-              "option": "bool"
-            }
-          },
-          {
-            "name": "old_deposit_enabled",
-            "type": "bool"
-          },
-          {
-            "name": "old_withdrawal_enabled",
-            "type": "bool"
-          },
-          {
-            "name": "effective_time",
-            "type": "i64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenWhitelistInitialized",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenWhitelistToggled",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "deposit_enabled",
-            "type": "bool"
-          },
-          {
-            "name": "withdrawal_enabled",
-            "type": "bool"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenWithdrawRequest",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "user",
-            "type": "pubkey"
-          },
-          {
-            "name": "request_id",
-            "type": "u64"
-          },
-          {
-            "name": "shares_after_fee",
-            "type": "u64"
-          },
-          {
-            "name": "fee_shares",
-            "type": "u64"
-          },
-          {
-            "name": "amount_due",
-            "type": "u64"
-          },
-          {
-            "name": "min_amount_out",
-            "type": "u64"
-          },
-          {
-            "name": "price",
-            "type": "u64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenWithdrawalCancelled",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "user",
-            "type": "pubkey"
-          },
-          {
-            "name": "request_id",
-            "type": "u64"
-          },
-          {
-            "name": "shares_refunded",
-            "type": "u64"
-          },
-          {
-            "name": "cancellation_fee_shares",
-            "type": "u64"
-          },
-          {
-            "name": "is_early_cancel",
-            "type": "bool"
-          },
-          {
-            "name": "system_penalty_shares",
-            "type": "u64"
-          },
-          {
-            "name": "cancelled_by",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenWithdrawalFulfilled",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "user",
-            "type": "pubkey"
-          },
-          {
-            "name": "request_id",
-            "type": "u64"
-          },
-          {
-            "name": "amount_underlying",
-            "type": "u64"
-          },
-          {
-            "name": "shares_burned",
-            "type": "u64"
-          },
-          {
-            "name": "processor",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "STokenWithdrawalMinimumUpdated",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "user",
-            "type": "pubkey"
-          },
-          {
-            "name": "request_id",
-            "type": "u64"
-          },
-          {
-            "name": "old_minimum",
-            "type": "u64"
-          },
-          {
-            "name": "new_minimum",
-            "type": "u64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when withdrawal params change is proposed and pending timelock"
-      ],
-      "name": "STokenWithdrawalParamsChangePending",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "proposer",
-            "type": "pubkey"
-          },
-          {
-            "name": "new_downside_cap_bps",
-            "type": {
-              "option": "u16"
-            }
-          },
-          {
-            "name": "new_withdrawal_ttl_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "new_system_penalty_bps",
-            "type": {
-              "option": "u16"
-            }
-          },
-          {
-            "name": "old_downside_cap_bps",
-            "type": "u16"
-          },
-          {
-            "name": "old_withdrawal_ttl_secs",
-            "type": "u64"
-          },
-          {
-            "name": "old_system_penalty_bps",
-            "type": "u16"
-          },
-          {
-            "name": "effective_time",
-            "type": "i64"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Event emitted when withdrawal params are updated"
-      ],
-      "name": "STokenWithdrawalParamsUpdated",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "old_downside_cap_bps",
-            "type": "u16"
-          },
-          {
-            "name": "new_downside_cap_bps",
-            "type": "u16"
-          },
-          {
-            "name": "old_withdrawal_ttl_secs",
-            "type": "u64"
-          },
-          {
-            "name": "new_withdrawal_ttl_secs",
-            "type": "u64"
-          },
-          {
-            "name": "old_system_penalty_bps",
-            "type": "u16"
-          },
-          {
-            "name": "new_system_penalty_bps",
-            "type": "u16"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "SharesConfig",
-      "docs": [
-        "Configuration parameters for the shares mint.",
-        "",
-        "Specifies metadata fields and decimals for the share token."
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "name",
-            "type": "string"
-          },
-          {
-            "name": "symbol",
-            "type": "string"
-          },
-          {
-            "name": "uri",
-            "type": "string"
-          },
-          {
-            "name": "decimals",
-            "type": "u8"
-          }
-        ]
-      }
-    },
-    {
-      "docs": [
-        "Comprehensive token information used throughout events.",
-        "Combines the mint, token account, decimals and human-readable metadata."
-      ],
-      "name": "TokenData",
-      "type": {
-        "fields": [
-          {
-            "docs": [
-              "Token mint address"
-            ],
-            "name": "mint",
-            "type": "pubkey"
-          },
-          {
-            "docs": [
-              "Token decimal precision"
-            ],
-            "name": "decimals",
-            "type": "u8"
-          },
-          {
-            "docs": [
-              "Human-readable name and symbol"
-            ],
-            "name": "metadata",
-            "type": {
-              "defined": {
-                "name": "TokenMetaData"
-              }
-            }
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "docs": [
-        "Token metadata containing human-readable name and symbol.",
-        "Used in event logs to provide better context for token references."
-      ],
-      "name": "TokenMetaData",
-      "type": {
-        "fields": [
-          {
-            "docs": [
-              "Human-readable token name"
-            ],
-            "name": "name",
-            "type": "string"
-          },
-          {
-            "docs": [
-              "Token symbol (e.g., \"BTC\", \"USDC\")"
-            ],
-            "name": "symbol",
-            "type": "string"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "TokenType",
-      "type": {
-        "kind": "enum",
-        "variants": [
-          {
-            "name": "Shares"
-          },
-          {
-            "name": "Underlying"
-          }
-        ]
-      }
-    },
-    {
-      "name": "UserDepositWhitelist",
-      "docs": [
-        "User deposit whitelist PDA - one per user per vault",
-        "PDA seeds: [USER_DEPOSIT_WHITELIST_SEED, vault_pubkey, user_pubkey]"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "user",
-            "type": "pubkey"
-          },
-          {
-            "name": "created_at",
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "UserWithdrawalWhitelist",
-      "docs": [
-        "User withdrawal whitelist PDA - one per user per vault",
-        "PDA seeds: [USER_WITHDRAWAL_WHITELIST_SEED, vault_pubkey, user_pubkey]"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "user",
-            "type": "pubkey"
-          },
-          {
-            "name": "created_at",
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "VaultAtaInitialized",
-      "type": {
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "token_mint",
-            "type": "pubkey"
-          },
-          {
-            "name": "token_account",
-            "type": "pubkey"
-          },
-          {
-            "name": "token_type",
-            "type": "string"
-          },
-          {
-            "name": "authority",
-            "type": "pubkey"
-          },
-          {
-            "name": "timestamp",
-            "type": "i64"
-          }
-        ],
-        "kind": "struct"
-      }
-    },
-    {
-      "name": "VaultConfig",
-      "docs": [
-        "The main vault state that manages user deposits, withdrawals, and management fees.",
-        "",
-        "This struct represents an S-Token vault that:",
-        "- Accepts deposits in an underlying token",
-        "- Issues shares representing vault ownership",
-        "- Manages fees and profit distribution",
-        "- Enforces access controls and limits"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "bump",
-            "type": "u8"
-          },
-          {
-            "name": "shares_bump",
-            "type": "u8"
-          },
-          {
-            "name": "index_buffer",
-            "type": {
-              "array": [
-                "u8",
-                8
-              ]
-            }
-          },
-          {
-            "name": "key",
-            "type": "pubkey"
-          },
-          {
-            "name": "underlying_mint",
-            "type": "pubkey"
-          },
-          {
-            "name": "shares_mint",
-            "type": "pubkey"
-          },
-          {
-            "name": "oracle",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "processor",
-            "type": "pubkey"
-          },
-          {
-            "name": "accountant",
-            "type": "pubkey"
-          },
-          {
-            "name": "asset_manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "guardian",
-            "type": "pubkey"
-          },
-          {
-            "name": "deposit_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "withdraw_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "management_fee_bps_per_year",
-            "type": "u16"
-          },
-          {
-            "name": "swap_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "last_mgmt_fee_ts",
-            "type": "i64"
-          },
-          {
-            "name": "price",
-            "type": "u64"
-          },
-          {
-            "name": "total_shares",
-            "type": "u64"
-          },
-          {
-            "name": "total_idle",
-            "type": "u64"
-          },
-          {
-            "name": "total_withdrawals_pending",
-            "type": "u64"
-          },
-          {
-            "name": "shares_in_custody",
-            "type": "u64"
-          },
-          {
-            "name": "created_at",
-            "type": "i64"
-          },
-          {
-            "name": "max_total_shares",
-            "type": "u64"
-          },
-          {
-            "name": "max_shares_per_user",
-            "type": "u64"
-          },
-          {
-            "name": "max_total_idle",
-            "type": "u64"
-          },
-          {
-            "name": "min_shares_to_mint",
-            "type": "u64"
-          },
-          {
-            "name": "pending_price",
-            "docs": [
-              "Pending price update awaiting approval"
-            ],
-            "type": {
-              "option": {
-                "defined": {
-                  "name": "PendingPrice"
-                }
-              }
-            }
-          },
-          {
-            "name": "max_deviation_bps",
-            "docs": [
-              "Maximum allowed price deviation in basis points before manual approval required"
-            ],
-            "type": "u16"
-          },
-          {
-            "name": "last_price_update_timestamp",
-            "docs": [
-              "Last price update timestamp for deviation cooldown"
-            ],
-            "type": "i64"
-          },
-          {
-            "name": "price_update_cooldown_secs",
-            "docs": [
-              "Cooldown period between price updates for deviation checking"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "price_acceptance_cooldown_secs",
-            "docs": [
-              "Cooldown period in seconds after which anyone can accept pending price"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "next_withdrawal_id",
-            "docs": [
-              "Storage for withdrawal sequence counter"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "downside_cap_bps",
-            "docs": [
-              "Withdrawal lifecycle parameters",
-              "Maximum negative slippage bot may absorb (in basis points)"
-            ],
-            "type": "u16"
-          },
-          {
-            "name": "withdrawal_ttl_secs",
-            "docs": [
-              "Time-to-live after which request can be cancelled fee-free (in seconds)"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "system_penalty_bps",
-            "docs": [
-              "Extra shares minted to user when cancel happens after TTL (in basis points)"
-            ],
-            "type": "u16"
-          },
-          {
-            "name": "pending_withdrawal_params",
-            "docs": [
-              "Pending withdrawal parameter changes awaiting approval"
-            ],
-            "type": {
-              "option": {
-                "defined": {
-                  "name": "PendingWithdrawalParams"
-                }
-              }
-            }
-          },
-          {
-            "name": "paused",
-            "docs": [
-              "Vault pause state"
-            ],
-            "type": "bool"
-          },
-          {
-            "name": "emergency_withdrawal_timelock_end",
-            "docs": [
-              "Emergency withdrawal timelock end timestamp"
-            ],
-            "type": "i64"
-          },
-          {
-            "name": "emergency_withdrawal_cooldown_secs",
-            "docs": [
-              "Emergency withdrawal cooldown period in seconds (default 24 hours)"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "emergency_withdrawal_token_mint",
-            "docs": [
-              "Pending emergency withdrawal request token mint (None if no active request)"
-            ],
-            "type": {
-              "option": "pubkey"
-            }
-          },
-          {
-            "name": "emergency_withdrawal_amount",
-            "docs": [
-              "Pending emergency withdrawal request amount (0 if no active request)"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "role_change_cooldown_secs",
-            "docs": [
-              "Role change cooldown period in seconds (default 48 hours)"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "config_cooldown_secs",
-            "docs": [
-              "Default cooldown period for configuration changes in seconds"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "pending_roles",
-            "docs": [
-              "Pending roles change awaiting approval"
-            ],
-            "type": {
-              "option": {
-                "defined": {
-                  "name": "PendingRoles"
-                }
-              }
-            }
-          },
-          {
-            "name": "fee_change_cooldown_secs",
-            "docs": [
-              "Fee change cooldown period in seconds (default 24 hours)"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "pending_fees",
-            "docs": [
-              "Pending fee changes awaiting approval"
-            ],
-            "type": {
-              "option": {
-                "defined": {
-                  "name": "PendingFees"
-                }
-              }
-            }
-          },
-          {
-            "name": "pending_limits",
-            "docs": [
-              "Pending limits changes awaiting approval"
-            ],
-            "type": {
-              "option": {
-                "defined": {
-                  "name": "PendingLimits"
-                }
-              }
-            }
-          },
-          {
-            "name": "pending_whitelist",
-            "docs": [
-              "Pending whitelist changes awaiting approval"
-            ],
-            "type": {
-              "option": {
-                "defined": {
-                  "name": "PendingWhitelist"
-                }
-              }
-            }
-          },
-          {
-            "name": "pending_cooldowns",
-            "docs": [
-              "Pending cooldown changes awaiting approval"
-            ],
-            "type": {
-              "option": {
-                "defined": {
-                  "name": "PendingCooldowns"
-                }
-              }
-            }
-          },
-          {
-            "name": "deposit_whitelist_enabled",
-            "docs": [
-              "Deposit whitelist enabled flag"
-            ],
-            "type": "bool"
-          },
-          {
-            "name": "withdrawal_whitelist_enabled",
-            "docs": [
-              "Withdrawal whitelist enabled flag"
-            ],
-            "type": "bool"
-          },
-          {
-            "name": "schema_version",
-            "docs": [
-              "Schema version for explicit account migrations."
-            ],
-            "type": "u8"
-          },
-          {
-            "name": "paused_at",
-            "docs": [
-              "Fee accrual cutoff recorded when emergency pause begins."
-            ],
-            "type": {
-              "option": "i64"
-            }
-          },
-          {
-            "name": "max_price_staleness_secs",
-            "docs": [
-              "Maximum age of a price used by priced user operations."
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "migrating_asset_manager",
-            "docs": [
-              "Previous asset manager allowed only to return funds during migration."
-            ],
-            "type": {
-              "option": "pubkey"
-            }
-          },
-          {
-            "name": "is_sunset",
-            "docs": [
-              "Permanent deposit/inbound-swap shutdown flag."
-            ],
-            "type": "bool"
-          },
-          {
-            "name": "pending_sunset",
-            "docs": [
-              "Timelocked pending sunset transition."
-            ],
-            "type": {
-              "option": {
-                "defined": {
-                  "name": "PendingSunset"
-                }
-              }
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "VaultInitConfig",
-      "docs": [
-        "Configuration parameters for initializing a Vault.",
-        "",
-        "Defines deposit and withdrawal limits, fee settings, and access controls."
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "oracle",
-            "type": "pubkey"
-          },
-          {
-            "name": "manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "processor",
-            "type": "pubkey"
-          },
-          {
-            "name": "accountant",
-            "type": "pubkey"
-          },
-          {
-            "name": "asset_manager",
-            "type": "pubkey"
-          },
-          {
-            "name": "guardian",
-            "type": "pubkey"
-          },
-          {
-            "name": "deposit_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "withdraw_fee_bps",
-            "type": "u16"
-          },
-          {
-            "name": "management_fee_bps_per_year",
-            "type": "u16"
-          },
-          {
-            "name": "swap_fee_bps",
-            "type": {
-              "option": "u16"
-            }
-          },
-          {
-            "name": "max_total_shares",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "max_shares_per_user",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "max_total_idle",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "min_shares_to_mint",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "max_deviation_bps",
-            "type": {
-              "option": "u16"
-            }
-          },
-          {
-            "name": "price_update_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "price_acceptance_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "config_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "emergency_withdrawal_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "role_change_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "fee_change_cooldown_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "initial_price",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "deposit_whitelist_enabled",
-            "type": {
-              "option": "bool"
-            }
-          },
-          {
-            "name": "withdrawal_whitelist_enabled",
-            "type": {
-              "option": "bool"
-            }
-          },
-          {
-            "name": "downside_cap_bps",
-            "type": {
-              "option": "u16"
-            }
-          },
-          {
-            "name": "withdrawal_ttl_secs",
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "system_penalty_bps",
-            "type": {
-              "option": "u16"
-            }
-          },
-          {
-            "name": "max_price_staleness_secs",
-            "docs": [
-              "Vault fuse. `None` keeps the 300 s production default."
-            ],
-            "type": {
-              "option": "u64"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "WithdrawalRequest",
-      "docs": [
-        "Withdrawal request state - stored as individual accounts"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "vault",
-            "type": "pubkey"
-          },
-          {
-            "name": "user",
-            "type": "pubkey"
-          },
-          {
-            "name": "request_id",
-            "type": "u64"
-          },
-          {
-            "name": "shares",
-            "type": "u64"
-          },
-          {
-            "name": "amount_due",
-            "type": "u64"
-          },
-          {
-            "name": "min_amount_out",
-            "type": "u64"
-          },
-          {
-            "name": "fee_shares",
-            "type": "u64"
-          },
-          {
-            "name": "price_at_request",
-            "type": "u64"
-          },
-          {
-            "name": "created_at",
-            "type": "i64"
-          },
-          {
-            "name": "status",
-            "type": {
-              "defined": {
-                "name": "WithdrawalRequestStatus"
-              }
-            }
-          },
-          {
-            "name": "processed_at",
-            "type": {
-              "option": "i64"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "WithdrawalRequestStatus",
-      "docs": [
-        "Withdrawal request status"
-      ],
-      "type": {
-        "kind": "enum",
-        "variants": [
-          {
-            "name": "Pending"
-          },
-          {
-            "name": "Fulfilled"
-          },
-          {
-            "name": "Cancelled"
-          }
-        ]
-      }
-    }
-  ],
-  "constants": [],
   "events": [
     {
+      "name": "STokenAddressAddedToDepositWhitelist",
       "discriminator": [
         19,
         222,
@@ -5795,10 +2726,10 @@
         234,
         207,
         119
-      ],
-      "name": "STokenAddressAddedToDepositWhitelist"
+      ]
     },
     {
+      "name": "STokenAddressAddedToWithdrawalWhitelist",
       "discriminator": [
         180,
         88,
@@ -5808,10 +2739,10 @@
         143,
         148,
         86
-      ],
-      "name": "STokenAddressAddedToWithdrawalWhitelist"
+      ]
     },
     {
+      "name": "STokenAddressRemovedFromDepositWhitelist",
       "discriminator": [
         214,
         239,
@@ -5821,10 +2752,10 @@
         240,
         113,
         124
-      ],
-      "name": "STokenAddressRemovedFromDepositWhitelist"
+      ]
     },
     {
+      "name": "STokenAddressRemovedFromWithdrawalWhitelist",
       "discriminator": [
         171,
         60,
@@ -5834,10 +2765,10 @@
         58,
         210,
         204
-      ],
-      "name": "STokenAddressRemovedFromWithdrawalWhitelist"
+      ]
     },
     {
+      "name": "STokenAdminChangeCancelled",
       "discriminator": [
         218,
         108,
@@ -5847,10 +2778,10 @@
         115,
         197,
         22
-      ],
-      "name": "STokenAdminChangeCancelled"
+      ]
     },
     {
+      "name": "STokenAdminChangePending",
       "discriminator": [
         205,
         211,
@@ -5860,10 +2791,10 @@
         68,
         137,
         0
-      ],
-      "name": "STokenAdminChangePending"
+      ]
     },
     {
+      "name": "STokenAdminCooldownChangeCancelled",
       "discriminator": [
         50,
         208,
@@ -5873,10 +2804,10 @@
         238,
         199,
         239
-      ],
-      "name": "STokenAdminCooldownChangeCancelled"
+      ]
     },
     {
+      "name": "STokenAdminCooldownChangePending",
       "discriminator": [
         157,
         85,
@@ -5886,10 +2817,10 @@
         255,
         143,
         14
-      ],
-      "name": "STokenAdminCooldownChangePending"
+      ]
     },
     {
+      "name": "STokenAdminCooldownUpdated",
       "discriminator": [
         1,
         8,
@@ -5899,10 +2830,10 @@
         152,
         30,
         67
-      ],
-      "name": "STokenAdminCooldownUpdated"
+      ]
     },
     {
+      "name": "STokenAdminRecoverAccepted",
       "discriminator": [
         119,
         140,
@@ -5912,10 +2843,10 @@
         232,
         97,
         107
-      ],
-      "name": "STokenAdminRecoverAccepted"
+      ]
     },
     {
+      "name": "STokenAdminRecoverProposed",
       "discriminator": [
         113,
         241,
@@ -5925,10 +2856,10 @@
         207,
         172,
         134
-      ],
-      "name": "STokenAdminRecoverProposed"
+      ]
     },
     {
+      "name": "STokenAdminUpdated",
       "discriminator": [
         195,
         120,
@@ -5938,10 +2869,10 @@
         133,
         240,
         102
-      ],
-      "name": "STokenAdminUpdated"
+      ]
     },
     {
+      "name": "STokenConfigChangeApplied",
       "discriminator": [
         239,
         179,
@@ -5951,10 +2882,10 @@
         69,
         44,
         105
-      ],
-      "name": "STokenConfigChangeApplied"
+      ]
     },
     {
+      "name": "STokenConfigChangeProposed",
       "discriminator": [
         142,
         50,
@@ -5964,10 +2895,10 @@
         176,
         247,
         32
-      ],
-      "name": "STokenConfigChangeProposed"
+      ]
     },
     {
+      "name": "STokenCooldownsChangePending",
       "discriminator": [
         134,
         16,
@@ -5977,10 +2908,10 @@
         190,
         50,
         56
-      ],
-      "name": "STokenCooldownsChangePending"
+      ]
     },
     {
+      "name": "STokenCooldownsUpdated",
       "discriminator": [
         233,
         105,
@@ -5990,10 +2921,10 @@
         229,
         76,
         63
-      ],
-      "name": "STokenCooldownsUpdated"
+      ]
     },
     {
+      "name": "STokenDeposit",
       "discriminator": [
         211,
         75,
@@ -6003,10 +2934,10 @@
         143,
         3,
         243
-      ],
-      "name": "STokenDeposit"
+      ]
     },
     {
+      "name": "STokenDepositsProcessed",
       "discriminator": [
         14,
         76,
@@ -6016,10 +2947,10 @@
         22,
         204,
         235
-      ],
-      "name": "STokenDepositsProcessed"
+      ]
     },
     {
+      "name": "STokenEmergencyWithdraw",
       "discriminator": [
         103,
         179,
@@ -6029,10 +2960,10 @@
         229,
         242,
         199
-      ],
-      "name": "STokenEmergencyWithdraw"
+      ]
     },
     {
+      "name": "STokenEmergencyWithdrawTimelockActivated",
       "discriminator": [
         102,
         27,
@@ -6042,10 +2973,10 @@
         108,
         106,
         201
-      ],
-      "name": "STokenEmergencyWithdrawTimelockActivated"
+      ]
     },
     {
+      "name": "STokenFeesChangePending",
       "discriminator": [
         113,
         21,
@@ -6055,10 +2986,10 @@
         73,
         22,
         112
-      ],
-      "name": "STokenFeesChangePending"
+      ]
     },
     {
+      "name": "STokenFeesUpdated",
       "discriminator": [
         18,
         63,
@@ -6068,10 +2999,10 @@
         126,
         11,
         242
-      ],
-      "name": "STokenFeesUpdated"
+      ]
     },
     {
+      "name": "STokenFundsReturned",
       "discriminator": [
         49,
         54,
@@ -6081,10 +3012,10 @@
         238,
         123,
         196
-      ],
-      "name": "STokenFundsReturned"
+      ]
     },
     {
+      "name": "STokenGlobalConfigInitialized",
       "discriminator": [
         86,
         185,
@@ -6094,10 +3025,10 @@
         175,
         116,
         146
-      ],
-      "name": "STokenGlobalConfigInitialized"
+      ]
     },
     {
+      "name": "STokenLimitsChangePending",
       "discriminator": [
         234,
         190,
@@ -6107,10 +3038,10 @@
         254,
         114,
         50
-      ],
-      "name": "STokenLimitsChangePending"
+      ]
     },
     {
+      "name": "STokenLimitsUpdated",
       "discriminator": [
         22,
         211,
@@ -6120,10 +3051,10 @@
         30,
         71,
         14
-      ],
-      "name": "STokenLimitsUpdated"
+      ]
     },
     {
+      "name": "STokenManagementFeeAccrued",
       "discriminator": [
         5,
         82,
@@ -6133,10 +3064,10 @@
         67,
         82,
         103
-      ],
-      "name": "STokenManagementFeeAccrued"
+      ]
     },
     {
+      "name": "STokenPriceAccepted",
       "discriminator": [
         37,
         223,
@@ -6146,10 +3077,10 @@
         150,
         160,
         103
-      ],
-      "name": "STokenPriceAccepted"
+      ]
     },
     {
+      "name": "STokenPricePending",
       "discriminator": [
         55,
         126,
@@ -6159,10 +3090,10 @@
         237,
         116,
         157
-      ],
-      "name": "STokenPricePending"
+      ]
     },
     {
+      "name": "STokenPriceRejected",
       "discriminator": [
         174,
         87,
@@ -6172,10 +3103,10 @@
         218,
         28,
         12
-      ],
-      "name": "STokenPriceRejected"
+      ]
     },
     {
+      "name": "STokenPriceUpdated",
       "discriminator": [
         173,
         65,
@@ -6185,10 +3116,10 @@
         76,
         49,
         220
-      ],
-      "name": "STokenPriceUpdated"
+      ]
     },
     {
+      "name": "STokenRoleAssignmentAccepted",
       "discriminator": [
         54,
         16,
@@ -6198,10 +3129,10 @@
         9,
         204,
         42
-      ],
-      "name": "STokenRoleAssignmentAccepted"
+      ]
     },
     {
+      "name": "STokenRolesChangeCancelled",
       "discriminator": [
         197,
         65,
@@ -6211,10 +3142,10 @@
         191,
         154,
         117
-      ],
-      "name": "STokenRolesChangeCancelled"
+      ]
     },
     {
+      "name": "STokenRolesChangePending",
       "discriminator": [
         187,
         157,
@@ -6224,10 +3155,49 @@
         50,
         83,
         216
-      ],
-      "name": "STokenRolesChangePending"
+      ]
     },
     {
+      "name": "STokenShareMetadataCancelled",
+      "discriminator": [
+        132,
+        250,
+        77,
+        111,
+        135,
+        137,
+        104,
+        254
+      ]
+    },
+    {
+      "name": "STokenShareMetadataProposed",
+      "discriminator": [
+        146,
+        164,
+        135,
+        212,
+        53,
+        106,
+        138,
+        251
+      ]
+    },
+    {
+      "name": "STokenShareMetadataUpdated",
+      "discriminator": [
+        195,
+        143,
+        146,
+        177,
+        150,
+        174,
+        251,
+        126
+      ]
+    },
+    {
+      "name": "STokenSharesMintInitialized",
       "discriminator": [
         87,
         109,
@@ -6237,10 +3207,10 @@
         195,
         130,
         113
-      ],
-      "name": "STokenSharesMintInitialized"
+      ]
     },
     {
+      "name": "STokenSunsetAccepted",
       "discriminator": [
         192,
         158,
@@ -6250,10 +3220,10 @@
         88,
         124,
         84
-      ],
-      "name": "STokenSunsetAccepted"
+      ]
     },
     {
+      "name": "STokenSunsetCancelled",
       "discriminator": [
         134,
         66,
@@ -6263,10 +3233,10 @@
         134,
         106,
         108
-      ],
-      "name": "STokenSunsetCancelled"
+      ]
     },
     {
+      "name": "STokenSunsetProposed",
       "discriminator": [
         137,
         164,
@@ -6276,10 +3246,10 @@
         18,
         167,
         248
-      ],
-      "name": "STokenSunsetProposed"
+      ]
     },
     {
+      "name": "STokenSwapVaultAllowlistCancelled",
       "discriminator": [
         173,
         6,
@@ -6289,10 +3259,10 @@
         102,
         52,
         43
-      ],
-      "name": "STokenSwapVaultAllowlistCancelled"
+      ]
     },
     {
+      "name": "STokenSwapVaultAllowlisted",
       "discriminator": [
         187,
         7,
@@ -6302,10 +3272,10 @@
         196,
         41,
         57
-      ],
-      "name": "STokenSwapVaultAllowlisted"
+      ]
     },
     {
+      "name": "STokenTokenSwap",
       "discriminator": [
         181,
         151,
@@ -6315,10 +3285,10 @@
         81,
         143,
         89
-      ],
-      "name": "STokenTokenSwap"
+      ]
     },
     {
+      "name": "STokenTurnoverFeeAccrued",
       "discriminator": [
         115,
         55,
@@ -6328,10 +3298,10 @@
         218,
         54,
         164
-      ],
-      "name": "STokenTurnoverFeeAccrued"
+      ]
     },
     {
+      "name": "STokenUnexpectedDeposit",
       "discriminator": [
         208,
         183,
@@ -6341,10 +3311,10 @@
         220,
         183,
         5
-      ],
-      "name": "STokenUnexpectedDeposit"
+      ]
     },
     {
+      "name": "STokenUnexpectedDepositWithdrawn",
       "discriminator": [
         151,
         134,
@@ -6354,10 +3324,10 @@
         170,
         197,
         237
-      ],
-      "name": "STokenUnexpectedDepositWithdrawn"
+      ]
     },
     {
+      "name": "STokenVaultClosed",
       "discriminator": [
         49,
         61,
@@ -6367,10 +3337,10 @@
         78,
         233,
         186
-      ],
-      "name": "STokenVaultClosed"
+      ]
     },
     {
+      "name": "STokenVaultInitialized",
       "discriminator": [
         239,
         3,
@@ -6380,10 +3350,10 @@
         175,
         20,
         215
-      ],
-      "name": "STokenVaultInitialized"
+      ]
     },
     {
+      "name": "STokenVaultPaused",
       "discriminator": [
         69,
         137,
@@ -6393,10 +3363,10 @@
         73,
         228,
         92
-      ],
-      "name": "STokenVaultPaused"
+      ]
     },
     {
+      "name": "STokenVaultTokenAccountClosed",
       "discriminator": [
         155,
         74,
@@ -6406,10 +3376,10 @@
         161,
         126,
         173
-      ],
-      "name": "STokenVaultTokenAccountClosed"
+      ]
     },
     {
+      "name": "STokenVaultUnpaused",
       "discriminator": [
         39,
         245,
@@ -6419,10 +3389,10 @@
         17,
         112,
         220
-      ],
-      "name": "STokenVaultUnpaused"
+      ]
     },
     {
+      "name": "STokenWhitelistChangePending",
       "discriminator": [
         25,
         85,
@@ -6432,10 +3402,10 @@
         53,
         41,
         176
-      ],
-      "name": "STokenWhitelistChangePending"
+      ]
     },
     {
+      "name": "STokenWhitelistInitialized",
       "discriminator": [
         58,
         173,
@@ -6445,10 +3415,10 @@
         138,
         86,
         15
-      ],
-      "name": "STokenWhitelistInitialized"
+      ]
     },
     {
+      "name": "STokenWhitelistToggled",
       "discriminator": [
         217,
         182,
@@ -6458,10 +3428,10 @@
         174,
         89,
         75
-      ],
-      "name": "STokenWhitelistToggled"
+      ]
     },
     {
+      "name": "STokenWithdrawRequest",
       "discriminator": [
         2,
         76,
@@ -6471,10 +3441,10 @@
         35,
         113,
         1
-      ],
-      "name": "STokenWithdrawRequest"
+      ]
     },
     {
+      "name": "STokenWithdrawalCancelled",
       "discriminator": [
         100,
         203,
@@ -6484,10 +3454,10 @@
         226,
         186,
         237
-      ],
-      "name": "STokenWithdrawalCancelled"
+      ]
     },
     {
+      "name": "STokenWithdrawalFulfilled",
       "discriminator": [
         136,
         23,
@@ -6497,10 +3467,10 @@
         97,
         129,
         191
-      ],
-      "name": "STokenWithdrawalFulfilled"
+      ]
     },
     {
+      "name": "STokenWithdrawalMinimumUpdated",
       "discriminator": [
         188,
         209,
@@ -6510,10 +3480,10 @@
         165,
         236,
         239
-      ],
-      "name": "STokenWithdrawalMinimumUpdated"
+      ]
     },
     {
+      "name": "STokenWithdrawalParamsChangePending",
       "discriminator": [
         38,
         141,
@@ -6523,10 +3493,10 @@
         102,
         31,
         160
-      ],
-      "name": "STokenWithdrawalParamsChangePending"
+      ]
     },
     {
+      "name": "STokenWithdrawalParamsUpdated",
       "discriminator": [
         10,
         86,
@@ -6536,10 +3506,10 @@
         166,
         216,
         38
-      ],
-      "name": "STokenWithdrawalParamsUpdated"
+      ]
     },
     {
+      "name": "VaultAtaInitialized",
       "discriminator": [
         206,
         229,
@@ -6549,8 +3519,7 @@
         73,
         69,
         32
-      ],
-      "name": "VaultAtaInitialized"
+      ]
     }
   ],
   "errors": [
@@ -7208,6 +4177,3449 @@
       "code": 6130,
       "name": "TurnoverFeeExceedsSupplyCap",
       "msg": "Turnover fee would exceed the share supply cap"
+    },
+    {
+      "code": 6131,
+      "name": "InvalidShareMetadata",
+      "msg": "Share metadata name, symbol or uri is empty or exceeds the Metaplex limit"
+    },
+    {
+      "code": 6132,
+      "name": "ShareMetadataUnchanged",
+      "msg": "Share metadata is already those values or a change is pending"
+    },
+    {
+      "code": 6133,
+      "name": "NoShareMetadataChangePending",
+      "msg": "No share metadata change is pending"
+    },
+    {
+      "code": 6134,
+      "name": "ShareMetadataChangeNotDue",
+      "msg": "Share metadata change is not yet due"
+    },
+    {
+      "code": 6135,
+      "name": "InvalidMetadataAccount",
+      "msg": "Metadata account is not the share mint's Metaplex metadata PDA"
+    },
+    {
+      "code": 6136,
+      "name": "MinOutNotMet",
+      "msg": "Payout at the current mark is below the request's min_amount_out"
+    },
+    {
+      "code": 6137,
+      "name": "InvalidVaultLayout",
+      "msg": "Account is not a VaultConfig in the expected layout"
+    }
+  ],
+  "types": [
+    {
+      "name": "AllowedSwapVault",
+      "docs": [
+        "Manager-approved swap pair from source vault to destination vault.",
+        "PDA seeds: [ALLOWED_SWAP_VAULT_SEED, source_vault, destination_vault]"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "source_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "destination_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Config",
+      "docs": [
+        "Global configuration for S-Token vaults"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "next_vault_index",
+            "type": "u64"
+          },
+          {
+            "name": "pending_admin",
+            "docs": [
+              "Pending admin change awaiting approval"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "PendingAdmin"
+                }
+              }
+            }
+          },
+          {
+            "name": "admin_change_cooldown_secs",
+            "docs": [
+              "Admin change cooldown period in seconds (default 48 hours)"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "pending_admin_change_cooldown",
+            "docs": [
+              "Pending admin change cooldown awaiting approval"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "PendingAdminChangeCooldown"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PendingAdmin",
+      "docs": [
+        "Pending admin change waiting for approval"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "new_admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PendingAdminChangeCooldown",
+      "docs": [
+        "Pending admin change cooldown waiting for approval"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "new_cooldown_secs",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PendingCooldowns",
+      "docs": [
+        "Pending cooldown changes waiting for approval"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "new_price_update_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_price_acceptance_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_config_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_emergency_withdrawal_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_role_change_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_fee_change_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_max_price_staleness_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PendingFees",
+      "docs": [
+        "Pending fee changes waiting for approval"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "new_deposit_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "new_withdraw_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "new_management_fee_bps_per_year",
+            "type": "u16"
+          },
+          {
+            "name": "new_swap_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PendingLimits",
+      "docs": [
+        "Pending limits changes waiting for approval"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "new_max_total_shares",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_max_shares_per_user",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_max_total_idle",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_max_deviation_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "new_min_shares_to_mint",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PendingPrice",
+      "docs": [
+        "Pending price update waiting for approval"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "value",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PendingRoles",
+      "docs": [
+        "Pending roles change waiting for per-role incoming-holder claims"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "new_manager",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "new_processor",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "new_accountant",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "new_oracle",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "new_asset_manager",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "new_guardian",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PendingShareMetadata",
+      "docs": [
+        "A proposed change of the share token's Metaplex name/symbol/uri.",
+        "PDA seeds: [PENDING_SHARE_METADATA_SEED, vault]. Applied by",
+        "`accept_share_metadata` after the vault's `config_cooldown_secs`.",
+        "Only vaults whose metadata was created mutable (`init_vault_shares` called",
+        "with the opt-in marker) can accept; Metaplex refuses updates to immutable",
+        "metadata, which stays the default."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "symbol",
+            "type": "string"
+          },
+          {
+            "name": "uri",
+            "type": "string"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "active",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PendingSunset",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "eligible_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PendingWhitelist",
+      "docs": [
+        "Pending whitelist changes waiting for approval"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "new_deposit_enabled",
+            "type": {
+              "option": "bool"
+            }
+          },
+          {
+            "name": "new_withdrawal_enabled",
+            "type": {
+              "option": "bool"
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PendingWithdrawalParams",
+      "docs": [
+        "Pending withdrawal parameter changes waiting for approval"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "new_downside_cap_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "new_withdrawal_ttl_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_system_penalty_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RoleKind",
+      "docs": [
+        "Vault role kind for per-role claim (`accept_role_assignment`)"
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Manager"
+          },
+          {
+            "name": "Processor"
+          },
+          {
+            "name": "Accountant"
+          },
+          {
+            "name": "Oracle"
+          },
+          {
+            "name": "AssetManager"
+          },
+          {
+            "name": "Guardian"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenAddressAddedToDepositWhitelist",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "address",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenAddressAddedToWithdrawalWhitelist",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "address",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenAddressRemovedFromDepositWhitelist",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "address",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenAddressRemovedFromWithdrawalWhitelist",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "address",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenAdminChangeCancelled",
+      "docs": [
+        "Event emitted when a pending admin change is cancelled"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "cancelled_new_admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenAdminChangePending",
+      "docs": [
+        "Event emitted when an admin change is proposed and pending timelock"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposer",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "effective_time",
+            "type": "i64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenAdminCooldownChangeCancelled",
+      "docs": [
+        "Event emitted when admin cooldown change is cancelled"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "cancelled_cooldown_secs",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenAdminCooldownChangePending",
+      "docs": [
+        "Event emitted when admin cooldown change is proposed"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposer",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_cooldown_secs",
+            "type": "u64"
+          },
+          {
+            "name": "old_cooldown_secs",
+            "type": "u64"
+          },
+          {
+            "name": "effective_time",
+            "type": "i64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenAdminCooldownUpdated",
+      "docs": [
+        "Event emitted when admin cooldown is updated"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_cooldown_secs",
+            "type": "u64"
+          },
+          {
+            "name": "new_cooldown_secs",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenAdminRecoverAccepted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenAdminRecoverProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposer",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "effective_time",
+            "type": "i64"
+          },
+          {
+            "name": "cooldown_secs",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenAdminUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenConfigChangeApplied",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "change_type",
+            "type": "string"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenConfigChangeProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "change_type",
+            "type": "string"
+          },
+          {
+            "name": "effective_time",
+            "type": "i64"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenCooldownsChangePending",
+      "docs": [
+        "Event emitted when cooldowns are proposed and pending timelock"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposer",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_price_update_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_price_acceptance_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_config_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_emergency_withdrawal_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_role_change_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_fee_change_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_max_price_staleness_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "effective_time",
+            "type": "i64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenCooldownsUpdated",
+      "docs": [
+        "Event emitted when cooldowns are updated"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "price_update_cooldown_secs",
+            "type": "u64"
+          },
+          {
+            "name": "price_acceptance_cooldown_secs",
+            "type": "u64"
+          },
+          {
+            "name": "config_cooldown_secs",
+            "type": "u64"
+          },
+          {
+            "name": "emergency_withdrawal_cooldown_secs",
+            "type": "u64"
+          },
+          {
+            "name": "role_change_cooldown_secs",
+            "type": "u64"
+          },
+          {
+            "name": "fee_change_cooldown_secs",
+            "type": "u64"
+          },
+          {
+            "name": "max_price_staleness_secs",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenDeposit",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "beneficiary",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount_underlying",
+            "type": "u64"
+          },
+          {
+            "name": "user_shares",
+            "type": "u64"
+          },
+          {
+            "name": "fee_shares",
+            "type": "u64"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenDepositsProcessed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount_transferred",
+            "type": "u64"
+          },
+          {
+            "name": "vault_balance_before",
+            "type": "u64"
+          },
+          {
+            "name": "vault_balance_after",
+            "type": "u64"
+          },
+          {
+            "name": "processor",
+            "type": "pubkey"
+          },
+          {
+            "name": "asset_manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenEmergencyWithdraw",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_shares",
+            "type": "u64"
+          },
+          {
+            "name": "shares_in_custody",
+            "type": "u64"
+          },
+          {
+            "name": "total_idle",
+            "type": "u64"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenEmergencyWithdrawTimelockActivated",
+      "docs": [
+        "Event emitted when emergency withdrawal timelock is activated"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "timelock_end_timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "cooldown_seconds",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenFeesChangePending",
+      "docs": [
+        "Event emitted when a fee change is proposed and pending timelock"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposer",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_deposit_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "new_withdraw_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "new_management_fee_bps_per_year",
+            "type": "u16"
+          },
+          {
+            "name": "new_swap_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "old_deposit_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "old_withdraw_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "old_management_fee_bps_per_year",
+            "type": "u16"
+          },
+          {
+            "name": "old_swap_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "effective_time",
+            "type": "i64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenFeesUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_deposit_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "new_deposit_fee_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "old_withdraw_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "new_withdraw_fee_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "old_management_fee_bps_per_year",
+            "type": "u16"
+          },
+          {
+            "name": "new_management_fee_bps_per_year",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "old_swap_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "new_swap_fee_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenFundsReturned",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount_returned",
+            "type": "u64"
+          },
+          {
+            "name": "asset_manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenGlobalConfigInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "next_vault_index",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenLimitsChangePending",
+      "docs": [
+        "Event emitted when a limits change is proposed and pending timelock"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposer",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_max_total_shares",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_max_shares_per_user",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_max_total_idle",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_max_deviation_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "old_max_total_shares",
+            "type": "u64"
+          },
+          {
+            "name": "old_max_shares_per_user",
+            "type": "u64"
+          },
+          {
+            "name": "old_max_total_idle",
+            "type": "u64"
+          },
+          {
+            "name": "old_max_deviation_bps",
+            "type": "u16"
+          },
+          {
+            "name": "effective_time",
+            "type": "i64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenLimitsUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_max_total_shares",
+            "type": "u64"
+          },
+          {
+            "name": "new_max_total_shares",
+            "type": "u64"
+          },
+          {
+            "name": "old_max_shares_per_user",
+            "type": "u64"
+          },
+          {
+            "name": "new_max_shares_per_user",
+            "type": "u64"
+          },
+          {
+            "name": "old_max_total_idle",
+            "type": "u64"
+          },
+          {
+            "name": "new_max_total_idle",
+            "type": "u64"
+          },
+          {
+            "name": "old_max_deviation_bps",
+            "type": "u16"
+          },
+          {
+            "name": "new_max_deviation_bps",
+            "type": "u16"
+          },
+          {
+            "name": "old_min_shares_to_mint",
+            "type": "u64"
+          },
+          {
+            "name": "new_min_shares_to_mint",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenManagementFeeAccrued",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "shares_minted",
+            "type": "u64"
+          },
+          {
+            "name": "accountant",
+            "type": "pubkey"
+          },
+          {
+            "name": "time_elapsed",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenPriceAccepted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_price",
+            "type": "u64"
+          },
+          {
+            "name": "new_price",
+            "type": "u64"
+          },
+          {
+            "name": "acceptor",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenPricePending",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "pending_price",
+            "type": "u64"
+          },
+          {
+            "name": "current_price",
+            "type": "u64"
+          },
+          {
+            "name": "deviation_bps",
+            "type": "u16"
+          },
+          {
+            "name": "oracle",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenPriceRejected",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "rejected_price",
+            "type": "u64"
+          },
+          {
+            "name": "current_price",
+            "type": "u64"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenPriceUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_price",
+            "type": "u64"
+          },
+          {
+            "name": "new_price",
+            "type": "u64"
+          },
+          {
+            "name": "oracle",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenRoleAssignmentAccepted",
+      "docs": [
+        "Event emitted when a single pending role is claimed by its incoming holder"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "role",
+            "type": {
+              "defined": {
+                "name": "RoleKind"
+              }
+            }
+          },
+          {
+            "name": "old_holder",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_holder",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenRolesChangeCancelled",
+      "docs": [
+        "Event emitted when the manager cancels a pending roles proposal"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenRolesChangePending",
+      "docs": [
+        "Event emitted when a roles change is proposed and pending timelock"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposer",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_manager",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "new_processor",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "new_accountant",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "new_oracle",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "new_asset_manager",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "new_guardian",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "effective_time",
+            "type": "i64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenShareMetadataCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposed_symbol",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenShareMetadataProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "symbol",
+            "type": "string"
+          },
+          {
+            "name": "uri",
+            "type": "string"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "effective_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenShareMetadataUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "shares_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "symbol",
+            "type": "string"
+          },
+          {
+            "name": "uri",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenSharesMintInitialized",
+      "docs": [
+        "Event emitted when shares mint is initialized (step 2)"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "shares_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "shares_bump",
+            "type": "u8"
+          },
+          {
+            "name": "underlying_token",
+            "docs": [
+              "Details of the underlying token"
+            ],
+            "type": {
+              "defined": {
+                "name": "TokenData"
+              }
+            }
+          },
+          {
+            "name": "share_token",
+            "docs": [
+              "Details of the vault's share token"
+            ],
+            "type": {
+              "defined": {
+                "name": "TokenData"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenSunsetAccepted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenSunsetCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenSunsetProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "eligible_at",
+            "type": "i64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenSwapVaultAllowlistCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "source_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "destination_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenSwapVaultAllowlisted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "source_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "destination_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenTokenSwap",
+      "docs": [
+        "Event emitted when tokens are swapped between vaults"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "source_vault",
+            "docs": [
+              "Source vault (tokens burned from)"
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "destination_vault",
+            "docs": [
+              "Destination vault (tokens minted to)"
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "docs": [
+              "User performing the swap"
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "source_amount_burned",
+            "docs": [
+              "Amount of source tokens burned"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "destination_amount_minted",
+            "docs": [
+              "Amount of destination tokens minted"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "source_price",
+            "docs": [
+              "Price of source token at time of swap"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "destination_price",
+            "docs": [
+              "Price of destination token at time of swap"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "underlying_value",
+            "docs": [
+              "Underlying value transferred (after fee)"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "swap_fee_bps",
+            "docs": [
+              "Swap fee in basis points"
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "swap_fee_amount",
+            "docs": [
+              "Fee amount collected in underlying tokens"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "fee_shares",
+            "docs": [
+              "Fee shares minted to accountant"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "docs": [
+              "Timestamp of the swap"
+            ],
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenTurnoverFeeAccrued",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "asset_manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount_underlying",
+            "type": "u64"
+          },
+          {
+            "name": "shares_minted",
+            "type": "u64"
+          },
+          {
+            "name": "accountant",
+            "type": "pubkey"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenUnexpectedDeposit",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "total_unexpected",
+            "type": "u64"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenUnexpectedDepositWithdrawn",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount_withdrawn",
+            "type": "u64"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenVaultClosed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenVaultInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "underlying_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "oracle",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "processor",
+            "type": "pubkey"
+          },
+          {
+            "name": "accountant",
+            "type": "pubkey"
+          },
+          {
+            "name": "deposit_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "withdraw_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "management_fee_bps_per_year",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenVaultPaused",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "docs": [
+              "The authority who paused the vault (manager or guardian)"
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenVaultTokenAccountClosed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenVaultUnpaused",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenWhitelistChangePending",
+      "docs": [
+        "Event emitted when a whitelist change is proposed and pending timelock"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposer",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_deposit_enabled",
+            "type": {
+              "option": "bool"
+            }
+          },
+          {
+            "name": "new_withdrawal_enabled",
+            "type": {
+              "option": "bool"
+            }
+          },
+          {
+            "name": "old_deposit_enabled",
+            "type": "bool"
+          },
+          {
+            "name": "old_withdrawal_enabled",
+            "type": "bool"
+          },
+          {
+            "name": "effective_time",
+            "type": "i64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenWhitelistInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenWhitelistToggled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "deposit_enabled",
+            "type": "bool"
+          },
+          {
+            "name": "withdrawal_enabled",
+            "type": "bool"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenWithdrawRequest",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "request_id",
+            "type": "u64"
+          },
+          {
+            "name": "shares_after_fee",
+            "type": "u64"
+          },
+          {
+            "name": "fee_shares",
+            "type": "u64"
+          },
+          {
+            "name": "amount_due",
+            "type": "u64"
+          },
+          {
+            "name": "min_amount_out",
+            "type": "u64"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenWithdrawalCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "request_id",
+            "type": "u64"
+          },
+          {
+            "name": "shares_refunded",
+            "type": "u64"
+          },
+          {
+            "name": "cancellation_fee_shares",
+            "type": "u64"
+          },
+          {
+            "name": "is_early_cancel",
+            "type": "bool"
+          },
+          {
+            "name": "system_penalty_shares",
+            "type": "u64"
+          },
+          {
+            "name": "cancelled_by",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenWithdrawalFulfilled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "request_id",
+            "type": "u64"
+          },
+          {
+            "name": "amount_underlying",
+            "type": "u64"
+          },
+          {
+            "name": "shares_burned",
+            "type": "u64"
+          },
+          {
+            "name": "processor",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenWithdrawalMinimumUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "request_id",
+            "type": "u64"
+          },
+          {
+            "name": "old_minimum",
+            "type": "u64"
+          },
+          {
+            "name": "new_minimum",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenWithdrawalParamsChangePending",
+      "docs": [
+        "Event emitted when withdrawal params change is proposed and pending timelock"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposer",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_downside_cap_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "new_withdrawal_ttl_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_system_penalty_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "old_downside_cap_bps",
+            "type": "u16"
+          },
+          {
+            "name": "old_withdrawal_ttl_secs",
+            "type": "u64"
+          },
+          {
+            "name": "old_system_penalty_bps",
+            "type": "u16"
+          },
+          {
+            "name": "effective_time",
+            "type": "i64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STokenWithdrawalParamsUpdated",
+      "docs": [
+        "Event emitted when withdrawal params are updated"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_downside_cap_bps",
+            "type": "u16"
+          },
+          {
+            "name": "new_downside_cap_bps",
+            "type": "u16"
+          },
+          {
+            "name": "old_withdrawal_ttl_secs",
+            "type": "u64"
+          },
+          {
+            "name": "new_withdrawal_ttl_secs",
+            "type": "u64"
+          },
+          {
+            "name": "old_system_penalty_bps",
+            "type": "u16"
+          },
+          {
+            "name": "new_system_penalty_bps",
+            "type": "u16"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SharesConfig",
+      "docs": [
+        "Configuration parameters for the shares mint.",
+        "",
+        "Specifies metadata fields and decimals for the share token."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "symbol",
+            "type": "string"
+          },
+          {
+            "name": "uri",
+            "type": "string"
+          },
+          {
+            "name": "decimals",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TokenData",
+      "docs": [
+        "Comprehensive token information used throughout events.",
+        "Combines the mint, token account, decimals and human-readable metadata."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "docs": [
+              "Token mint address"
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "decimals",
+            "docs": [
+              "Token decimal precision"
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "metadata",
+            "docs": [
+              "Human-readable name and symbol"
+            ],
+            "type": {
+              "defined": {
+                "name": "TokenMetaData"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "TokenMetaData",
+      "docs": [
+        "Token metadata containing human-readable name and symbol.",
+        "Used in event logs to provide better context for token references."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "name",
+            "docs": [
+              "Human-readable token name"
+            ],
+            "type": "string"
+          },
+          {
+            "name": "symbol",
+            "docs": [
+              "Token symbol (e.g., \"BTC\", \"USDC\")"
+            ],
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TokenType",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Shares"
+          },
+          {
+            "name": "Underlying"
+          }
+        ]
+      }
+    },
+    {
+      "name": "UserDepositWhitelist",
+      "docs": [
+        "User deposit whitelist PDA - one per user per vault",
+        "PDA seeds: [USER_DEPOSIT_WHITELIST_SEED, vault_pubkey, user_pubkey]"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "UserWithdrawalWhitelist",
+      "docs": [
+        "User withdrawal whitelist PDA - one per user per vault",
+        "PDA seeds: [USER_WITHDRAWAL_WHITELIST_SEED, vault_pubkey, user_pubkey]"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultAtaInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_account",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_type",
+            "type": "string"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultConfig",
+      "docs": [
+        "The main vault state that manages user deposits, withdrawals, and management fees.",
+        "",
+        "This struct represents an S-Token vault that:",
+        "- Accepts deposits in an underlying token",
+        "- Issues shares representing vault ownership",
+        "- Manages fees and profit distribution",
+        "- Enforces access controls and limits",
+        "",
+        "Accounts in this layout carry [`VAULT_CONFIG_DISCRIMINATOR`], not the",
+        "`account:VaultConfig` hash of the legacy layout (which also held the retired",
+        "`next_withdrawal_id`), so a reader built for one layout refuses the other",
+        "instead of reading every later field 8 bytes off."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "shares_bump",
+            "type": "u8"
+          },
+          {
+            "name": "index_buffer",
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
+          },
+          {
+            "name": "key",
+            "type": "pubkey"
+          },
+          {
+            "name": "underlying_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "shares_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "oracle",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "processor",
+            "type": "pubkey"
+          },
+          {
+            "name": "accountant",
+            "type": "pubkey"
+          },
+          {
+            "name": "asset_manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "guardian",
+            "type": "pubkey"
+          },
+          {
+            "name": "deposit_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "withdraw_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "management_fee_bps_per_year",
+            "type": "u16"
+          },
+          {
+            "name": "swap_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "last_mgmt_fee_ts",
+            "type": "i64"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "total_shares",
+            "type": "u64"
+          },
+          {
+            "name": "total_idle",
+            "type": "u64"
+          },
+          {
+            "name": "total_withdrawals_pending",
+            "type": "u64"
+          },
+          {
+            "name": "shares_in_custody",
+            "type": "u64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "max_total_shares",
+            "type": "u64"
+          },
+          {
+            "name": "max_shares_per_user",
+            "type": "u64"
+          },
+          {
+            "name": "max_total_idle",
+            "type": "u64"
+          },
+          {
+            "name": "min_shares_to_mint",
+            "type": "u64"
+          },
+          {
+            "name": "pending_price",
+            "docs": [
+              "Pending price update awaiting approval"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "PendingPrice"
+                }
+              }
+            }
+          },
+          {
+            "name": "max_deviation_bps",
+            "docs": [
+              "Maximum allowed price deviation in basis points before manual approval required"
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "last_price_update_timestamp",
+            "docs": [
+              "Last price update timestamp for deviation cooldown"
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "price_update_cooldown_secs",
+            "docs": [
+              "Cooldown period between price updates for deviation checking"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "price_acceptance_cooldown_secs",
+            "docs": [
+              "Cooldown period in seconds after which anyone can accept pending price"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "downside_cap_bps",
+            "docs": [
+              "Withdrawal lifecycle parameters",
+              "Maximum negative slippage bot may absorb (in basis points)"
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "withdrawal_ttl_secs",
+            "docs": [
+              "Time-to-live after which request can be cancelled fee-free (in seconds)"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "system_penalty_bps",
+            "docs": [
+              "Extra shares minted to user when cancel happens after TTL (in basis points)"
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "pending_withdrawal_params",
+            "docs": [
+              "Pending withdrawal parameter changes awaiting approval"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "PendingWithdrawalParams"
+                }
+              }
+            }
+          },
+          {
+            "name": "paused",
+            "docs": [
+              "Vault pause state"
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "emergency_withdrawal_timelock_end",
+            "docs": [
+              "Emergency withdrawal timelock end timestamp"
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "emergency_withdrawal_cooldown_secs",
+            "docs": [
+              "Emergency withdrawal cooldown period in seconds (default 24 hours)"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "emergency_withdrawal_token_mint",
+            "docs": [
+              "Pending emergency withdrawal request token mint (None if no active request)"
+            ],
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "emergency_withdrawal_amount",
+            "docs": [
+              "Pending emergency withdrawal request amount (0 if no active request)"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "role_change_cooldown_secs",
+            "docs": [
+              "Role change cooldown period in seconds (default 48 hours)"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "config_cooldown_secs",
+            "docs": [
+              "Default cooldown period for configuration changes in seconds"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "pending_roles",
+            "docs": [
+              "Pending roles change awaiting approval"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "PendingRoles"
+                }
+              }
+            }
+          },
+          {
+            "name": "fee_change_cooldown_secs",
+            "docs": [
+              "Fee change cooldown period in seconds (default 24 hours)"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "pending_fees",
+            "docs": [
+              "Pending fee changes awaiting approval"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "PendingFees"
+                }
+              }
+            }
+          },
+          {
+            "name": "pending_limits",
+            "docs": [
+              "Pending limits changes awaiting approval"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "PendingLimits"
+                }
+              }
+            }
+          },
+          {
+            "name": "pending_whitelist",
+            "docs": [
+              "Pending whitelist changes awaiting approval"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "PendingWhitelist"
+                }
+              }
+            }
+          },
+          {
+            "name": "pending_cooldowns",
+            "docs": [
+              "Pending cooldown changes awaiting approval"
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "PendingCooldowns"
+                }
+              }
+            }
+          },
+          {
+            "name": "deposit_whitelist_enabled",
+            "docs": [
+              "Deposit whitelist enabled flag"
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "withdrawal_whitelist_enabled",
+            "docs": [
+              "Withdrawal whitelist enabled flag"
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "schema_version",
+            "docs": [
+              "Schema version for explicit account migrations."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "paused_at",
+            "docs": [
+              "Fee accrual cutoff recorded when emergency pause begins."
+            ],
+            "type": {
+              "option": "i64"
+            }
+          },
+          {
+            "name": "max_price_staleness_secs",
+            "docs": [
+              "Maximum age of a price used by priced user operations."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "migrating_asset_manager",
+            "docs": [
+              "Previous asset manager allowed only to return funds during migration."
+            ],
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "is_sunset",
+            "docs": [
+              "Permanent deposit/inbound-swap shutdown flag."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "pending_sunset",
+            "docs": [
+              "Timelocked pending sunset transition."
+            ],
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "PendingSunset"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultInitConfig",
+      "docs": [
+        "Configuration parameters for initializing a Vault.",
+        "",
+        "Defines deposit and withdrawal limits, fee settings, and access controls."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "oracle",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "processor",
+            "type": "pubkey"
+          },
+          {
+            "name": "accountant",
+            "type": "pubkey"
+          },
+          {
+            "name": "asset_manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "guardian",
+            "type": "pubkey"
+          },
+          {
+            "name": "deposit_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "withdraw_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "management_fee_bps_per_year",
+            "type": "u16"
+          },
+          {
+            "name": "swap_fee_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "max_total_shares",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "max_shares_per_user",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "max_total_idle",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "min_shares_to_mint",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "max_deviation_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "price_update_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "price_acceptance_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "config_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "emergency_withdrawal_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "role_change_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "fee_change_cooldown_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "initial_price",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "deposit_whitelist_enabled",
+            "type": {
+              "option": "bool"
+            }
+          },
+          {
+            "name": "withdrawal_whitelist_enabled",
+            "type": {
+              "option": "bool"
+            }
+          },
+          {
+            "name": "downside_cap_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "withdrawal_ttl_secs",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "system_penalty_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "max_price_staleness_secs",
+            "docs": [
+              "Vault fuse. `None` keeps the 300 s production default."
+            ],
+            "type": {
+              "option": "u64"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "WithdrawalRequest",
+      "docs": [
+        "Withdrawal request state - stored as individual accounts"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "request_id",
+            "type": "u64"
+          },
+          {
+            "name": "shares",
+            "type": "u64"
+          },
+          {
+            "name": "amount_due",
+            "type": "u64"
+          },
+          {
+            "name": "min_amount_out",
+            "type": "u64"
+          },
+          {
+            "name": "fee_shares",
+            "type": "u64"
+          },
+          {
+            "name": "price_at_request",
+            "type": "u64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "WithdrawalRequestStatus"
+              }
+            }
+          },
+          {
+            "name": "processed_at",
+            "type": {
+              "option": "i64"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "WithdrawalRequestStatus",
+      "docs": [
+        "Withdrawal request status"
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Pending"
+          },
+          {
+            "name": "Fulfilled"
+          },
+          {
+            "name": "Cancelled"
+          }
+        ]
+      }
     }
   ]
 }
