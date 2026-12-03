@@ -83,7 +83,7 @@ export const FACTORY_ERRORS = Object.freeze([
   'PoolVaultMismatch',
 ]);
 
-/** STokenError (splyce-composable-core/programs/stoken/src/errors.rs): 138 variants. */
+/** STokenError (splyce-composable-core/programs/stoken/src/errors.rs): 137 variants. */
 export const STOKEN_ERRORS = Object.freeze([
   'Unauthorized',
   'InvalidFee',
@@ -222,5 +222,4 @@ export const STOKEN_ERRORS = Object.freeze([
   'ShareMetadataChangeNotDue',
   'InvalidMetadataAccount',
   'MinOutNotMet',
-  'InvalidVaultLayout',
 ]);
