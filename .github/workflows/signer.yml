@@ -1,12 +1,12 @@
-# The curator signer. Tests run on every pull request that touches signer/.
+# The curator signer. Tests run on every pull request (`test` is a required
+# check, so it must report on every PR, not only ones that touch signer/).
 # A push publishes one line and never the others:
 #
 #   master             alpha-<full-sha>     prod (alpha). No latest, no version tag.
 #   dev                <sha7>-dev and dev   integration.
-#   demo               <sha7>-demo and demo the demo line, cut from the old main.
 #
 # workflow_dispatch from master or release/alpha-1 publishes alpha-<full-sha>.
-# Dispatch from dev or demo publishes that line. No other ref publishes.
+# Dispatch from dev publishes that line. No other ref publishes.
 # main no longer publishes, so latest and the version tag stay where they are.
 #
 # Two repository secrets, the same names the backend workflow uses:
@@ -17,11 +17,8 @@ name: signer
 on:
   workflow_dispatch:
   pull_request:
-    paths:
-      - 'signer/**'
-      - '.github/workflows/signer.yml'
   push:
-    branches: [master, dev, demo]
+    branches: [master, dev]
     paths:
       - 'signer/**'
       - '.github/workflows/signer.yml'
@@ -65,7 +62,7 @@ jobs:
       github.event_name == 'push' ||
       (github.event_name == 'workflow_dispatch' &&
         (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev' ||
-         github.ref == 'refs/heads/demo' || github.ref == 'refs/heads/release/alpha-1'))
+         github.ref == 'refs/heads/release/alpha-1'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -81,9 +78,6 @@ jobs:
               ;;
             refs/heads/dev)
               tags="$IMAGE:${short}-dev"$'\n'"$IMAGE:dev"
-              ;;
-            refs/heads/demo)
-              tags="$IMAGE:${short}-demo"$'\n'"$IMAGE:demo"
               ;;
             *)
               echo "::error::refusing to publish $GITHUB_REF"
